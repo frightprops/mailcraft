@@ -5659,6 +5659,11 @@ msgid "Edit Rule"
 msgstr "Regel bearbeiten"
 
 #. command label
+#: crates/engine/src/cmd/quote_edit.rs
+msgid "Edit Original"
+msgstr ""
+
+#. command label
 #: crates/engine/src/cmd/signature.rs
 #, fuzzy
 msgid "Edit Signature"
@@ -5686,6 +5691,11 @@ msgstr "Entwurf bearbeiten"
 #, fuzzy
 msgid "Edit event"
 msgstr "Termin bearbeiten"
+
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Edit original"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/compose.rs
@@ -8898,6 +8908,11 @@ msgstr "Nicht als verifiziert kennzeichnen"
 msgid "Leave this account out of this Send/Receive"
 msgstr "Dieses Konto bei diesem Senden/Empfangen auslassen"
 
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Leaves the original out of your message. Undo puts it back."
+msgstr ""
+
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
 #, fuzzy
@@ -9724,6 +9739,11 @@ msgstr "Signatur aus diesen Angaben erstellen"
 msgid "Makes one test appointment a year from today in your account's calendar, changes it and deletes it again, and shows what the server answered"
 msgstr "Legt einen Testtermin ein Jahr ab heute im Kalender Ihres Kontos an, ändert ihn, löscht ihn wieder und zeigt die Antworten des Servers"
 
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Makes the original part of your text, so that you can cut, copy and delete any of it. Undo puts it back as it was."
+msgstr ""
+
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -9938,7 +9958,7 @@ msgid "Merged PRs"
 msgstr "Zusammengeführte PRs"
 
 #. android, interface, name, ribbon, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/unsubscribe.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/quote_edit.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/unsubscribe.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Message"
 msgstr "Nachricht"
@@ -14190,6 +14210,11 @@ msgstr "MailCraft-Daten von diesem Computer entfernen…"
 msgid "Remove Older Mail from This Computer"
 msgstr "Ältere E-Mails von diesem Computer entfernen"
 
+#. command label
+#: crates/engine/src/cmd/quote_edit.rs
+msgid "Remove Original"
+msgstr ""
+
 #. command label, interface
 #: crates/engine/src/cmd/signature.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
@@ -14306,6 +14331,11 @@ msgstr "Link entfernen"
 #, fuzzy
 msgid "Remove local data"
 msgstr "Lokale Daten entfernen"
+
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Remove original"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/send_later.rs
@@ -23534,6 +23564,11 @@ msgid "a shared mailbox's rules are its own: this version doesn't make them"
 msgstr "die Regeln eines freigegebenen Postfachs sind seine eigenen: Diese Version erstellt sie nicht"
 
 #. why a command can't run
+#: crates/engine/src/cmd/quote_edit.rs
+msgid "a signature is open"
+msgstr ""
+
+#. why a command can't run
 #: crates/engine/src/cmd/picture.rs
 msgid "a signature is open: add its pictures with signature.picture.add"
 msgstr "Eine Signatur ist geöffnet: Fügen Sie ihre Bilder mit signature.picture.add hinzu"
@@ -24582,7 +24617,7 @@ msgid "no message being written has the id {id}"
 msgstr "keine gerade verfasste Nachricht hat die ID {id}"
 
 #. what a command says, why a command can't run
-#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/followup.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/mod.rs crates/engine/src/cmd/picture.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/writing_tools.rs
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/followup.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/mod.rs crates/engine/src/cmd/picture.rs crates/engine/src/cmd/quote_edit.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/writing_tools.rs
 #, fuzzy
 msgid "no message is being written"
 msgstr "es wird keine Nachricht geschrieben"
@@ -25741,6 +25776,11 @@ msgstr "die Nachricht kann so, wie sie aufbewahrt wurde, gerade nicht gelesen we
 #, fuzzy
 msgid "the message can't hold that much text"
 msgstr "die Nachricht kann nicht so viel Text aufnehmen"
+
+#. what a command says, why a command can't run
+#: crates/engine/src/cmd/quote_edit.rs
+msgid "the message carries no original in HTML below its text"
+msgstr ""
 
 #. what a command says
 #: crates/mobile/src/attachments.rs crates/mobile/src/message.rs crates/mobile/src/pictures.rs
@@ -28535,6 +28575,13 @@ msgid "{n} picture in the message"
 msgid_plural "{n} pictures in the message"
 msgstr[0] "{n} Bild in der Nachricht"
 msgstr[1] "{n} Bilder in der Nachricht"
+
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "{n} picture of the original couldn't be put in your text (from the web, or too large)."
+msgid_plural "{n} pictures of the original couldn't be put in your text (from the web, or too large)."
+msgstr[0] ""
+msgstr[1] ""
 
 #. interface
 #: crates/ui-egui/src/reading/remote.rs

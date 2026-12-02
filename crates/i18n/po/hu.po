@@ -5937,6 +5937,11 @@ msgid "Edit Rule"
 msgstr "Szabály szerkesztése"
 
 #. command label
+#: crates/engine/src/cmd/quote_edit.rs
+msgid "Edit Original"
+msgstr ""
+
+#. command label
 #: crates/engine/src/cmd/signature.rs
 #, fuzzy
 msgid "Edit Signature"
@@ -5965,6 +5970,11 @@ msgstr "Piszkozat szerkesztése"
 #, fuzzy
 msgid "Edit event"
 msgstr "Esemény szerkesztése"
+
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Edit original"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/compose.rs
@@ -9400,6 +9410,11 @@ msgstr "Ne ellenőrizd!"
 msgid "Leave this account out of this Send/Receive"
 msgstr "A fiók kihagyása a mostani küldésből és fogadásból"
 
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Leaves the original out of your message. Undo puts it back."
+msgstr ""
+
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
 #, fuzzy
@@ -10284,6 +10299,11 @@ msgstr "Aláírás létrehozása ezekből az adatokból"
 msgid "Makes one test appointment a year from today in your account's calendar, changes it and deletes it again, and shows what the server answered"
 msgstr "A fiók naptárában a mai naptól számított egy évre létrehoz egy próbaidőpontot, majd módosítja és törli. Megmutatja a kiszolgáló válaszait."
 
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Makes the original part of your text, so that you can cut, copy and delete any of it. Undo puts it back as it was."
+msgstr ""
+
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -10509,7 +10529,7 @@ msgid "Merged PRs"
 msgstr "Egyesített PR-ek"
 
 #. android, interface, name, ribbon, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/unsubscribe.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/quote_edit.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/unsubscribe.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Message"
 msgstr "Üzenet"
@@ -15006,6 +15026,11 @@ msgstr "Távolítsa el MailCraft adatait erről a számítógépről…"
 msgid "Remove Older Mail from This Computer"
 msgstr "Az idősebb levél eltávolítása ebből a számítógépből"
 
+#. command label
+#: crates/engine/src/cmd/quote_edit.rs
+msgid "Remove Original"
+msgstr ""
+
 #. command label, interface
 #: crates/engine/src/cmd/signature.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
@@ -15129,6 +15154,11 @@ msgstr "Hivatkozás eltávolítása"
 #, fuzzy
 msgid "Remove local data"
 msgstr "Helyi adatok eltávolítása"
+
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Remove original"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/send_later.rs
@@ -24823,6 +24853,11 @@ msgid "a shared mailbox's rules are its own: this version doesn't make them"
 msgstr "a megosztott postafiók szabályai a sajátjai: ez a verzió nem teszi őket"
 
 #. why a command can't run
+#: crates/engine/src/cmd/quote_edit.rs
+msgid "a signature is open"
+msgstr ""
+
+#. why a command can't run
 #: crates/engine/src/cmd/picture.rs
 #, fuzzy
 msgid "a signature is open: add its pictures with signature.picture.add"
@@ -25930,7 +25965,7 @@ msgid "no message being written has the id {id}"
 msgstr "Nincs olyan üzenet, amiben megírnák az azonosító {id}-t."
 
 #. what a command says, why a command can't run
-#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/followup.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/mod.rs crates/engine/src/cmd/picture.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/writing_tools.rs
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/followup.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/mod.rs crates/engine/src/cmd/picture.rs crates/engine/src/cmd/quote_edit.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/writing_tools.rs
 #, fuzzy
 msgid "no message is being written"
 msgstr "nincs megnyitva szerkesztésre üzenet"
@@ -27138,6 +27173,11 @@ msgstr "az üzenet megőrzött formájában most nem olvasható, ezért visszata
 #, fuzzy
 msgid "the message can't hold that much text"
 msgstr "Az üzenet nem tud ennyi szöveget tartani."
+
+#. what a command says, why a command can't run
+#: crates/engine/src/cmd/quote_edit.rs
+msgid "the message carries no original in HTML below its text"
+msgstr ""
 
 #. what a command says
 #: crates/mobile/src/attachments.rs crates/mobile/src/message.rs crates/mobile/src/pictures.rs
@@ -30066,6 +30106,13 @@ msgid "{n} picture in the message"
 msgid_plural "{n} pictures in the message"
 msgstr[0] "{n} kép az üzenetben"
 msgstr[1] "{n} kép az üzenetben"
+
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "{n} picture of the original couldn't be put in your text (from the web, or too large)."
+msgid_plural "{n} pictures of the original couldn't be put in your text (from the web, or too large)."
+msgstr[0] ""
+msgstr[1] ""
 
 #. interface
 #: crates/ui-egui/src/reading/remote.rs

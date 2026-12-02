@@ -154,6 +154,7 @@ pub mod picture;
 mod picture_tests;
 #[cfg(test)]
 mod protected_moves_tests;
+pub mod quote_edit;
 #[cfg(test)]
 mod quote_edit_tests;
 #[cfg(test)]
@@ -263,6 +264,7 @@ pub fn registry() -> Registry {
     v.extend(compose::specs());
     v.extend(format::specs());
     v.extend(picture::specs());
+    v.extend(quote_edit::specs());
     v.extend(writing_tools::specs());
     v.extend(folder::specs());
     v.extend(view::specs());

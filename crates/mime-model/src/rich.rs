@@ -387,7 +387,14 @@ pub struct ImgRef {
 /// `ms-settings:` they wrote comes back); [`from_html`] holds to what a reader follows. Never for
 /// received mail.
 pub fn from_html_with_pictures(html: &str, claim: &mut dyn FnMut(&ImgRef) -> Option<u32>) -> RichText {
-    read(&mark_pictures(html, claim), true, true)
+    read_as(&mark_pictures(html, claim), true, true, true)
+}
+
+/// [`from_html_with_pictures`] for the original a reply or forward carries (#1006), received
+/// mail made fit to quote: its pictures that `claim` takes stand in the text, and a link keeps
+/// only an address a reader follows, as in [`from_html`].
+pub fn from_quote_with_pictures(html: &str, claim: &mut dyn FnMut(&ImgRef) -> Option<u32>) -> RichText {
+    read_as(&mark_pictures(html, claim), true, false, true)
 }
 
 /// `html` with each picture `claim` takes written as `OBJECT id OBJECT` in its place, and no
@@ -503,8 +510,13 @@ fn img_ref(attrs: &str) -> Option<ImgRef> {
 }
 
 fn read(html: &str, pictures: bool, tables: bool) -> RichText {
+    read_as(html, pictures, pictures, tables)
+}
+
+/// [`read`], with the owner's own link rule ([`safe_link`]) only when `own_links`.
+fn read_as(html: &str, pictures: bool, own_links: bool, tables: bool) -> RichText {
     // The look and the text only: pictures written into the HTML are not decoded for this.
-    let blocks = if tables { mailcraft_html::parse_text_with_tables(html, pictures.then_some(safe_link)) } else { mailcraft_html::parse_text(html) };
+    let blocks = if tables { mailcraft_html::parse_text_with_tables(html, own_links.then_some(safe_link)) } else { mailcraft_html::parse_text(html) };
     let read = html.len().min(mailcraft_html::MAX_INPUT_WITH_PICTURES);
     let copies = read.saturating_mul(COPY_ALLOWANCE).saturating_add(COPY_FLOOR);
     let mut reader = Reader { out: Vec::new(), pictures, copies, tables };
