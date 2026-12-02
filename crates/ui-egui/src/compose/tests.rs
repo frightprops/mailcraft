@@ -1020,10 +1020,12 @@ fn a_signature_from_a_linked_file_has_no_edit_as_text_link() {
 }
 
 /// Edit original, above the original of a reply in HTML, makes it part of the text, where the
-/// keyboard reaches it; Remove original leaves it out; undo puts it back (#1006).
+/// keyboard reaches it; Remove original leaves it out; undo puts it back (#1006). Edit the
+/// original is off here, so the original stays read-only and these links are what changes it.
 #[test]
 fn the_original_of_a_reply_is_edited_or_removed_from_the_links_above_it() {
     let mut a = app();
+    a.execute("file.options", json!({"editOriginal": false})).unwrap();
     let id = a.session.mailbox.messages.values().find(|m| m.body.html.is_some()).map(|m| m.id).unwrap();
     a.execute("mail.reply", json!({"id": id})).unwrap();
     let mut h = window(a);
@@ -1041,4 +1043,25 @@ fn the_original_of_a_reply_is_edited_or_removed_from_the_links_above_it() {
     let remove = h.state().hit.rect("composeRemoveQuote", 0).unwrap();
     click(&mut h, remove.center());
     assert!(!quote(&h) && plain(&h) == before);
+}
+
+/// With Edit the original on (the default), a reply opens with the original already in the body:
+/// no links, not an edit, and undo does not put the read-only original back.
+#[test]
+fn a_reply_opens_with_the_original_in_the_body_when_edit_original_is_on() {
+    let mut a = app();
+    let id = a.session.mailbox.messages.values().find(|m| m.body.html.as_deref().is_some_and(|h| h.contains("84.00"))).map(|m| m.id).unwrap();
+    a.execute("mail.reply", json!({"id": id})).unwrap();
+    let mut h = window(a);
+    h.run_steps(2);
+    assert!(h.state().session.compose.as_ref().unwrap().quote.is_none());
+    assert!(!h.state().session.compose.as_ref().unwrap().dirty);
+    assert!(plain(&h).contains("84.00"), "{:?}", plain(&h));
+    assert!(h.state().hit.rect("composeEditQuote", 0).is_none());
+    assert!(h.state().hit.rect("composeRemoveQuote", 0).is_none());
+    let before = plain(&h);
+    let _ = h.state_mut().execute("compose.undo", json!({}));
+    h.run_steps(2);
+    assert!(h.state().session.compose.as_ref().unwrap().quote.is_none());
+    assert_eq!(plain(&h), before);
 }
