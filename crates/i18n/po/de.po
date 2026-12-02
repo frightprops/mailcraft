@@ -5652,16 +5652,16 @@ msgstr "Ereignis bearbeiten"
 msgid "Edit Message"
 msgstr "Nachricht bearbeiten"
 
+#. command label
+#: crates/engine/src/cmd/quote_edit.rs
+msgid "Edit Original"
+msgstr ""
+
 #. command label, interface
 #: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Edit Rule"
 msgstr "Regel bearbeiten"
-
-#. command label
-#: crates/engine/src/cmd/quote_edit.rs
-msgid "Edit Original"
-msgstr ""
 
 #. command label
 #: crates/engine/src/cmd/signature.rs
@@ -5707,6 +5707,11 @@ msgstr "Signatur als Text bearbeiten"
 #, fuzzy
 msgid "Edit task"
 msgstr "Aufgabe bearbeiten"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "Edit the original message in replies and forwards as part of my text"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -25826,6 +25831,11 @@ msgstr "die Nachricht ist Nur-Text; stellen Sie sie zuerst auf HTML um"
 #, fuzzy
 msgid "the message isn't Encrypted"
 msgstr "die Nachricht ist nicht verschlüsselt"
+
+#. what a command says
+#: crates/engine/src/cmd/quote_edit.rs
+msgid "the message was already edited"
+msgstr ""
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

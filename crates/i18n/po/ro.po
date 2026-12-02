@@ -5942,16 +5942,16 @@ msgstr "Editare eveniment"
 msgid "Edit Message"
 msgstr "Editare mesaj"
 
+#. command label
+#: crates/engine/src/cmd/quote_edit.rs
+msgid "Edit Original"
+msgstr ""
+
 #. command label, interface
 #: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Edit Rule"
 msgstr "Editează regula"
-
-#. command label
-#: crates/engine/src/cmd/quote_edit.rs
-msgid "Edit Original"
-msgstr ""
 
 #. command label
 #: crates/engine/src/cmd/signature.rs
@@ -5999,6 +5999,11 @@ msgstr "Editare semnătură ca text"
 #, fuzzy
 msgid "Edit task"
 msgstr "Editează sarcina"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "Edit the original message in replies and forwards as part of my text"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -27317,6 +27322,11 @@ msgstr "mesajul este text simplu; treceți-l întâi la HTML"
 #, fuzzy
 msgid "the message isn't Encrypted"
 msgstr "mesajul nu este criptat"
+
+#. what a command says
+#: crates/engine/src/cmd/quote_edit.rs
+msgid "the message was already edited"
+msgstr ""
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

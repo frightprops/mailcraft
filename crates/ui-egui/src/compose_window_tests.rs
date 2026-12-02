@@ -481,7 +481,8 @@ fn a_reply_quotes_the_message_as_the_place_it_was_asked_for_reads_it() {
         let c = h.state().session.all_composing().find(|c| c.source == Some(message)).unwrap();
         (c.id, c.quote.clone().unwrap())
     };
-    // From the main window's ribbon: as the pane reads it.
+    // From the main window's ribbon: as the pane reads it. Edit original is off, so the quote stays read-only.
+    h.state_mut().session.prefs.edit_original = false;
     owner(&mut h, "mail.reply", json!({}));
     let (compose, q) = quoted(&h);
     let (kept, gone) = words(pane > own);

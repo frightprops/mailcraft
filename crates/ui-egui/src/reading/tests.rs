@@ -1175,6 +1175,7 @@ fn the_owners_own_text_keeps_the_windows_colours() {
     app.execute("signature.open", json!({"name": "Mine"})).unwrap();
     let id = app.session.mailbox.messages.values().find(|m| m.subject.starts_with("Five new arrivals")).map(|m| m.id).unwrap();
     app.execute("mail.select", json!({"id": id})).unwrap();
+    app.session.prefs.edit_original = false;
     app.execute("mail.reply", json!({"id": id})).unwrap();
     let mut harness = window(app, (1280.0, 900.0));
     harness.run_steps(4);
@@ -1993,6 +1994,7 @@ fn the_quote_of_a_reopened_draft_fetches_nothing() {
     draft.body.html = Some(html.into());
     draft.body.text = "Mine\n\n-----Original Message-----\nTheirs".into();
     let (mut app, ids) = app_with(vec![draft]);
+    app.session.prefs.edit_original = false;
     app.ui.download_pictures = true;
     let host = Host::answering(&mut app, |_| Ok(png(40, 30)));
     app.execute("mail.editDraft", json!({"id": ids[0]})).unwrap();
@@ -2010,6 +2012,7 @@ fn the_quote_of_a_reopened_draft_fetches_nothing() {
 #[test]
 fn the_quote_of_a_reply_fetches_when_the_switch_is_on() {
     let (mut app, ids) = app_with(vec![web_message(0, "news@shop.example", "Offer", &web_pictures("a.shop.example", 1))]);
+    app.session.prefs.edit_original = false;
     app.ui.download_pictures = true;
     let host = Host::answering(&mut app, |_| Ok(png(40, 30)));
     app.execute("mail.reply", json!({"id": ids[0]})).unwrap();
@@ -2026,6 +2029,7 @@ fn the_quote_of_a_reply_to_a_contact_fetches_when_the_server_vouches() {
     forged.headers = vec![("Authentication-Results".into(), "mx.example.org; dmarc=fail header.from=kite.example".into())];
     for (message, id, fetched) in [(web_message(0, "ada@kite.example", "Offer", &web_pictures("a.kite.example", 1)), 0, 1), (forged, 1, 0)] {
         let (mut app, ids) = app_with(vec![message]);
+        app.session.prefs.edit_original = false;
         app.ui.download_pictures_from_contacts = true;
         with_contacts(&mut app, &["ada@kite.example"]);
         let host = Host::answering(&mut app, |_| Ok(png(40, 30)));
@@ -4372,6 +4376,7 @@ mod written_pictures;
 fn the_original_under_a_reply_is_shown_as_the_reading_pane_shows_it() {
     let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0), Services::default());
     app.autosave = false;
+    app.session.prefs.edit_original = false;
     let id = app.session.mailbox.messages.values().find(|m| m.subject.starts_with("Five new arrivals")).map(|m| m.id).unwrap();
     app.execute("mail.select", json!({"id": id})).unwrap();
     app.execute("mail.reply", json!({"id": id})).unwrap();
@@ -4394,6 +4399,7 @@ fn the_original_under_a_reply_is_shown_as_the_reading_pane_shows_it() {
 fn the_original_under_a_reply_can_be_copied() {
     let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0), Services::default());
     app.autosave = false;
+    app.session.prefs.edit_original = false;
     let id = app.session.mailbox.messages.values().find(|m| m.subject.starts_with("Five new arrivals")).map(|m| m.id).unwrap();
     app.execute("mail.select", json!({"id": id})).unwrap();
     app.execute("mail.reply", json!({"id": id})).unwrap();

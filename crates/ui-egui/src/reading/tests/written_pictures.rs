@@ -141,6 +141,7 @@ fn the_original_under_a_reply_or_forward_still_shows_its_written_pictures() {
     for command in ["mail.reply", "mail.replyAll", "mail.forward"] {
         let mut app = MailApp::new(mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
         app.autosave = false;
+        app.session.prefs.edit_original = false;
         let (account, inbox) = (app.session.mailbox.accounts[0].id, app.session.mailbox.inbox().unwrap());
         let logo = mailcraft_model::Attachment {
             content_id: "logo@example.org".into(),
@@ -184,6 +185,7 @@ fn a_reopened_forward_still_shows_both_kinds_of_picture_in_its_original() {
     use super::{MailApp, NOW, Place, Services, window};
     let mut app = MailApp::new(mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
+    app.session.prefs.edit_original = false;
     let (account, inbox) = (app.session.mailbox.accounts[0].id, app.session.mailbox.inbox().unwrap());
     let logo = mailcraft_model::Attachment {
         content_id: "logo@rowan.example".into(),

@@ -5933,16 +5933,16 @@ msgstr "编辑事件"
 msgid "Edit Message"
 msgstr "编辑邮件"
 
+#. command label
+#: crates/engine/src/cmd/quote_edit.rs
+msgid "Edit Original"
+msgstr ""
+
 #. command label, interface
 #: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Edit Rule"
 msgstr "编辑规则"
-
-#. command label
-#: crates/engine/src/cmd/quote_edit.rs
-msgid "Edit Original"
-msgstr ""
 
 #. command label
 #: crates/engine/src/cmd/signature.rs
@@ -5990,6 +5990,11 @@ msgstr "将签名编辑为文本"
 #, fuzzy
 msgid "Edit task"
 msgstr "编辑任务"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "Edit the original message in replies and forwards as part of my text"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -27199,6 +27204,11 @@ msgstr "此邮件为纯文本格式；请先切换为 HTML"
 #, fuzzy
 msgid "the message isn't Encrypted"
 msgstr "邮件未加密"
+
+#. what a command says
+#: crates/engine/src/cmd/quote_edit.rs
+msgid "the message was already edited"
+msgstr ""
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

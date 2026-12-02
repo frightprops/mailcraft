@@ -4930,14 +4930,14 @@ msgstr ""
 msgid "Edit Message"
 msgstr ""
 
-#. command label, interface
-#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
-msgid "Edit Rule"
-msgstr ""
-
 #. command label
 #: crates/engine/src/cmd/quote_edit.rs
 msgid "Edit Original"
+msgstr ""
+
+#. command label, interface
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
+msgid "Edit Rule"
 msgstr ""
 
 #. command label
@@ -4978,6 +4978,11 @@ msgstr ""
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TasksScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt
 msgid "Edit task"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "Edit the original message in replies and forwards as part of my text"
 msgstr ""
 
 #. interface
@@ -22619,6 +22624,11 @@ msgstr ""
 #. what a command says
 #: crates/engine/src/cmd/mail.rs
 msgid "the message isn't Encrypted"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/cmd/quote_edit.rs
+msgid "the message was already edited"
 msgstr ""
 
 #. what a command says

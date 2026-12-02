@@ -894,6 +894,8 @@ enum Opened {
 fn picks_then_types_in_the_body(opened: Opened, line: usize, mouse: bool) {
     use egui_kittest::kittest::Queryable;
     let mut a = app();
+    // The HTML original stays below the body, so a click there still has to give the body the keyboard.
+    a.session.prefs.edit_original = false;
     let html = |a: &MailApp| a.session.mailbox.messages.values().find(|m| m.body.html.is_some()).map(|m| m.id).unwrap();
     let plain_one = |a: &MailApp| a.session.mailbox.messages.values().find(|m| m.body.html.is_none()).map(|m| m.id).unwrap();
     match opened {
