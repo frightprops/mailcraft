@@ -374,6 +374,8 @@ pub mod theme;
 #[cfg(test)]
 mod theme_choice_tests;
 #[cfg(test)]
+mod theme_classic_gray_smoke_tests;
+#[cfg(test)]
 mod theme_classic_tests;
 #[cfg(test)]
 mod theme_dark_style_tests;
