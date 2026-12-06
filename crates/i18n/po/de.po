@@ -3787,6 +3787,12 @@ msgstr "Ort"
 #. name
 #: crates/ui-egui/src/theme.rs
 #, fuzzy
+msgid "Classic Dark Gray"
+msgstr "Klassisch dunkelgrau"
+
+#. name
+#: crates/ui-egui/src/theme.rs
+#, fuzzy
 msgid "Classic Light"
 msgstr "Klassisch hell"
 

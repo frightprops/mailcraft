@@ -2944,80 +2944,100 @@ pub(crate) fn show_window(app: &mut MailApp, ui: &mut Ui, window: u64, tab: &mut
 /// The row of tabs, `current` the one in view, with Search commands at its right end; `id` names
 /// its panel. The tab clicked, and whether it was a double click.
 fn strip(app: &mut MailApp, ui: &mut Ui, tabs: &[&'static str], current: &str, id: egui::Id) -> Option<(&'static str, bool)> {
-    let t = Tokens::get(ui.ctx());
+    let outer = Tokens::get(ui.ctx());
+    let t = if outer.chrome.is_some() { outer.on_chrome() } else { outer };
     let mut clicked = None;
     egui::Panel::top(id)
         .exact_size(TAB_H)
         .show_separator_line(false)
         .frame(egui::Frame::NONE.fill(t.tab_strip).inner_margin(egui::Margin { left: 3, right: 10, top: 0, bottom: 0 }))
         .show(ui, |ui| {
-            ui.horizontal_centered(|ui| {
-                ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-                for tab in tabs {
-                    // Named in capitals, a little smaller, where the theme has it so (#1203).
-                    // (Unicode's capitals, not a locale's: right for every catalogue shipped, not for Turkish's dotted i.)
-                    let (shown, size) = if t.tab_caps { (tl!(tab).to_uppercase(), TAB_SIZE - 1.5) } else { (tl!(tab).to_string(), TAB_SIZE) };
-                    let active = current == *tab;
-                    // As wide as its name in the heavier weight, so a tab keeps its place when chosen.
-                    let text_w = ui.ctx().fonts_mut(|f| f.layout_no_wrap(shown.clone(), semibold(size), t.text).size().x);
-                    let w = text_w + 24.0;
-                    let (r, resp) = ui.allocate_exact_size(vec2(w, TAB_H), Sense::click());
-                    app.hit.add("ribbonTab", hit_id(tab), r);
-                    // File as a button in the accent, apart from the tabs (#1203).
-                    let filled = t.file_tab_fill && *tab == "File";
-                    if filled {
-                        // Under the pointer a step away from its words, so they keep their contrast.
-                        let shade = Tokens::away_from(t.on_accent);
-                        let fill = if resp.is_pointer_button_down_on() {
-                            t.accent.lerp_to_gamma(shade, 0.2)
-                        } else if resp.hovered() {
-                            t.accent.lerp_to_gamma(shade, 0.12)
-                        } else {
-                            t.accent
-                        };
-                        ui.painter().rect_filled(r.shrink2(vec2(2.0, 3.0)), f32::from(t.control_radius), fill);
-                    } else if resp.hovered() && !active {
-                        ui.painter().rect_filled(r.shrink2(vec2(2.0, 4.0)), f32::from(t.control_radius).min(4.0), t.hover);
-                    }
-                    // The tab that came up for the message being written stands out.
-                    let color = if filled {
-                        t.on_accent
-                    } else if matches!(*tab, "Message" | "Attachments") && !active {
-                        t.accent_text
-                    } else {
-                        t.text
-                    };
-                    ui.painter().text(r.center(), Align2::CENTER_CENTER, shown, if active || filled { semibold(size) } else { regular(size) }, color);
-                    if active {
-                        // The tab in view: its name in the heavier weight, underlined in the accent.
-                        let u = Rect::from_min_size(pos2(r.center().x - text_w / 2.0, r.min.y + 25.0), vec2(text_w, 2.0));
-                        ui.painter().rect_filled(u, 1.0, t.accent_text);
-                    }
-                    if resp.clicked() {
-                        clicked = Some((*tab, false));
-                    }
-                    if resp.double_clicked() {
-                        clicked = Some((*tab, true));
-                    }
+            let mut tabs_row = |ui: &mut Ui| {
+                if outer.chrome.is_some() {
+                    Tokens::chrome_visuals(ui, &t);
                 }
-                // Search every command by name ("Tell me"), in what the tabs leave of the row: it
-                // gives way before it would cover them, to the magnifier alone and then to nothing
-                // (the Help tab has it too, #712).
-                let label = tl!("Search commands");
-                let shown = fit::search(ui.available_width(), widgets::icon_text_width(ui, label));
-                if shown != fit::Search::Hidden {
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let resp = match shown {
-                            fit::Search::Named => widgets::icon_text_button(ui, "search", label, true),
-                            _ => widgets::icon_button(ui, "search", label, 16.0, true),
-                        };
-                        app.hit.add("ribbonSearch", 0, resp.rect);
-                        if resp.clicked() {
-                            let _ = app.run("ui.dialog", json!({"name": "commands"}));
+                ui.horizontal_centered(|ui| {
+                    ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+                    for tab in tabs {
+                        // Named in capitals, a little smaller, where the theme has it so (#1203).
+                        // (Unicode's capitals, not a locale's: right for every catalogue shipped, not for Turkish's dotted i.)
+                        let (shown, size) = if t.tab_caps { (tl!(tab).to_uppercase(), TAB_SIZE - 1.5) } else { (tl!(tab).to_string(), TAB_SIZE) };
+                        let active = current == *tab;
+                        // As wide as its name in the heavier weight, so a tab keeps its place when chosen.
+                        let text_w = ui.ctx().fonts_mut(|f| f.layout_no_wrap(shown.clone(), semibold(size), t.text).size().x);
+                        let w = text_w + 24.0;
+                        let (r, resp) = ui.allocate_exact_size(vec2(w, TAB_H), Sense::click());
+                        app.hit.add("ribbonTab", hit_id(tab), r);
+                        // File as a button in the accent, apart from the tabs (#1203).
+                        let filled = t.file_tab_fill && *tab == "File";
+                        if filled {
+                            // Under the pointer a step away from its words, so they keep their contrast.
+                            let shade = Tokens::away_from(t.on_accent);
+                            let fill = if resp.is_pointer_button_down_on() {
+                                t.accent.lerp_to_gamma(shade, 0.2)
+                            } else if resp.hovered() {
+                                t.accent.lerp_to_gamma(shade, 0.12)
+                            } else {
+                                t.accent
+                            };
+                            ui.painter().rect_filled(r.shrink2(vec2(2.0, 3.0)), f32::from(t.control_radius), fill);
+                        } else if resp.hovered() && !active {
+                            ui.painter().rect_filled(r.shrink2(vec2(2.0, 4.0)), f32::from(t.control_radius).min(4.0), t.hover);
                         }
-                    });
-                }
-            });
+                        // The tab that came up for the message being written stands out.
+                        let color = if filled {
+                            t.on_accent
+                        } else if matches!(*tab, "Message" | "Attachments") && !active {
+                            t.accent_text
+                        } else {
+                            t.text
+                        };
+                        ui.painter().text(
+                            r.center(),
+                            Align2::CENTER_CENTER,
+                            shown,
+                            if active || filled { semibold(size) } else { regular(size) },
+                            color,
+                        );
+                        if active {
+                            // The tab in view: its name in the heavier weight, underlined in the accent
+                            // (on the dark bar, the chrome's own line).
+                            let u = Rect::from_min_size(pos2(r.center().x - text_w / 2.0, r.min.y + 25.0), vec2(text_w, 2.0));
+                            let underline = t.chrome.map(|c| c.tab_underline).unwrap_or(t.accent_text);
+                            ui.painter().rect_filled(u, 1.0, underline);
+                        }
+                        if resp.clicked() {
+                            clicked = Some((*tab, false));
+                        }
+                        if resp.double_clicked() {
+                            clicked = Some((*tab, true));
+                        }
+                    }
+                    // Search every command by name ("Tell me"), in what the tabs leave of the row: it
+                    // gives way before it would cover them, to the magnifier alone and then to nothing
+                    // (the Help tab has it too, #712).
+                    let label = tl!("Search commands");
+                    let shown = fit::search(ui.available_width(), widgets::icon_text_width(ui, label));
+                    if shown != fit::Search::Hidden {
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            let resp = match shown {
+                                fit::Search::Named => widgets::icon_text_button(ui, "search", label, true),
+                                _ => widgets::icon_button(ui, "search", label, 16.0, true),
+                            };
+                            app.hit.add("ribbonSearch", 0, resp.rect);
+                            if resp.clicked() {
+                                let _ = app.run("ui.dialog", json!({"name": "commands"}));
+                            }
+                        });
+                    }
+                });
+            };
+            if outer.chrome.is_some() {
+                let ctx = ui.ctx().clone();
+                Tokens::scoped(&ctx, t, || tabs_row(ui));
+            } else {
+                tabs_row(ui);
+            }
         });
     clicked
 }
@@ -3039,10 +3059,13 @@ fn band(app: &mut MailApp, ui: &mut Ui, tab: &Tab, id: egui::Id, left_inset: i8)
         top: (edge + sizes.top_gap) as i8,
         bottom: (edge + sizes.sheet_gap) as i8,
     };
+    // The margin the sheet sits in is the dark bar when this palette has one, so the mid-light
+    // ribbon lies on that band. The sheet itself stays the outer tokens.
+    let band_fill = t.chrome.map(|c| c.bar).unwrap_or(t.tab_strip);
     egui::Panel::top(id)
         .exact_size(height + sizes.top_gap + sizes.sheet_gap)
         .show_separator_line(false)
-        .frame(egui::Frame::NONE.fill(t.tab_strip).inner_margin(margin))
+        .frame(egui::Frame::NONE.fill(band_fill).inner_margin(margin))
         .show(ui, |ui| {
             let area = ui.max_rect();
             let sheet = Rect::from_min_max(pos2(area.min.x - 8.0, area.min.y - edge), pos2(area.max.x + 8.0 + MODE_W, area.max.y + edge));

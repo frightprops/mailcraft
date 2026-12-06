@@ -115,8 +115,8 @@ const BAND_PAIRS: &[Pair] = &[
     ("on_accent on the File tab under the pointer", |t| t.on_accent, |t| t.accent.lerp_to_gamma(Tokens::away_from(t.on_accent), 0.12), TEXT),
 ];
 
-/// Every accent, light and dark (in both its styles, #1384) and Classic Light (#1203), with high
-/// contrast off and on.
+/// Every accent, light and dark (in both its styles, #1384), Classic Light and Classic Dark Gray
+/// (#1203), with high contrast off and on.
 fn every_theme() -> Vec<(String, Tokens, bool)> {
     let mut all = Vec::new();
     for accent in Accent::ALL {
@@ -130,6 +130,8 @@ fn every_theme() -> Vec<(String, Tokens, bool)> {
                 } else {
                     let name = format!("{} classic light {}", accent.code(), if high { "high contrast" } else { "normal" });
                     all.push((name, Tokens::build_classic(accent, None, high), high));
+                    let name = format!("{} classic dark gray {}", accent.code(), if high { "high contrast" } else { "normal" });
+                    all.push((name, Tokens::build_classic_gray(accent, None, high), high));
                 }
             }
         }
@@ -149,28 +151,78 @@ fn blue_normal_is_the_look_that_shipped() {
 /// The pairs of one palette that fall short, with the mode named: the rules of `PAIRS` and, in
 /// high contrast, of `STRONG_PAIRS`, with Classic Light's own (`CLASSIC_PAIRS`, and `BAND_PAIRS`
 /// where the status bar is filled with the accent, #1203) (disabled controls are exempt: they stay
-/// at 3:1 in both; in high contrast text and outlines need 7:1, icons stay at 3:1).
+/// at 3:1 in both; in high contrast text and outlines need 7:1, icons stay at 3:1). Classic Dark
+/// Gray also checks its chrome and its white reading pane.
 fn wrong_pairs(mode: &str, t: &Tokens, high: bool) -> Vec<String> {
     let mut wrong = Vec::new();
     let extra: &[Pair] = if high { STRONG_PAIRS } else { &[] };
     let classic: &[Pair] = if t.dense { CLASSIC_PAIRS } else { &[] };
     let band: &[Pair] = if t.status_band { BAND_PAIRS } else { &[] };
     for (name, fg, bg, min) in PAIRS.iter().chain(extra).chain(classic).chain(band) {
-        let outline = name.contains("border") || name.contains("edge") || name.starts_with("accent on");
-        let min = if !high || name.contains("disabled") {
-            *min
-        } else if *min == TEXT || (*min == GRAPHIC && outline && !name.starts_with("rule") && !name.contains("faint") && !name.contains("unfocused"))
-        {
-            STRONG
-        } else {
-            *min
-        };
-        let got = ratio(fg(t), bg(t));
-        if got < min {
-            wrong.push(format!("{name} ({mode}) is {got:.2}, needs {min}"));
+        consider(&mut wrong, mode, name, fg(t), bg(t), *min, high);
+    }
+    if let Some(c) = t.chrome {
+        for (fill, bg) in [
+            ("bar", c.bar),
+            ("sidebar", c.sidebar),
+            ("status", c.status_bar),
+            ("pane_header", c.pane_header),
+            ("group_header", c.group_header),
+            ("mini_calendar", c.mini_calendar),
+            ("folder_selected", c.folder_selected),
+            ("hover", c.hover),
+            ("pressed", c.pressed),
+        ] {
+            consider(&mut wrong, mode, &format!("chrome text on {fill}"), c.text, bg, TEXT, high);
+            consider(&mut wrong, mode, &format!("chrome text_dim on {fill}"), c.text_dim, bg, TEXT, high);
+            consider(&mut wrong, mode, &format!("chrome text_disabled on {fill}"), c.text_disabled, bg, GRAPHIC, high);
+            consider(&mut wrong, mode, &format!("chrome icon on {fill}"), c.icon, bg, GRAPHIC, high);
+        }
+        consider(&mut wrong, mode, "chrome accent_text on bar", c.accent_text, c.bar, TEXT, high);
+        consider(&mut wrong, mode, "chrome accent_text on sidebar", c.accent_text, c.sidebar, TEXT, high);
+        consider(&mut wrong, mode, "chrome accent_text on pane_header", c.accent_text, c.pane_header, TEXT, high);
+        consider(&mut wrong, mode, "tab_underline on bar", c.tab_underline, c.bar, GRAPHIC, high);
+        consider(&mut wrong, mode, "rail_active on bar", c.rail_active, c.bar, GRAPHIC, high);
+        consider(&mut wrong, mode, "reading_text on reading_surface", t.reading_text, t.reading_surface, TEXT, high);
+        consider(&mut wrong, mode, "text on card_surface", t.text, t.card_surface, TEXT, high);
+        consider(&mut wrong, mode, "text_dim on card_surface", t.text_dim, t.card_surface, TEXT, high);
+        consider(&mut wrong, mode, "text on work_hours", t.text, t.work_hours, TEXT, high);
+        consider(&mut wrong, mode, "text_dim on work_hours", t.text_dim, t.work_hours, TEXT, high);
+        consider(&mut wrong, mode, "text on off_hours", t.text, t.off_hours, TEXT, high);
+        consider(&mut wrong, mode, "text on selection_people", t.text, t.selection_people, TEXT, high);
+        consider(&mut wrong, mode, "text_dim on selection_people", t.text_dim, t.selection_people, TEXT, high);
+        consider(&mut wrong, mode, "on_slot_selected on slot_selected", t.on_slot_selected, t.slot_selected, TEXT, high);
+        consider(&mut wrong, mode, "accent_text on reading_surface", t.accent_text, t.reading_surface, TEXT, high);
+        // Hour lines and the working-hours boundary are graphics (3:1, including high contrast).
+        // The half-hour line is a faint guide: visible on the warm hours, and lighter than the hour line.
+        consider(&mut wrong, mode, "hour_line on work_hours", t.hour_line, t.work_hours, GRAPHIC, high);
+        consider(&mut wrong, mode, "hour_line on off_hours", t.hour_line, t.off_hours, GRAPHIC, high);
+        consider(&mut wrong, mode, "work_boundary on work_hours", t.work_boundary, t.work_hours, GRAPHIC, high);
+        consider(&mut wrong, mode, "work_boundary on off_hours", t.work_boundary, t.off_hours, GRAPHIC, high);
+        let half = ratio(t.half_hour_line, t.work_hours);
+        if half < 1.3 {
+            wrong.push(format!("half_hour_line on work_hours ({mode}) is {half:.2}, needs 1.3"));
+        }
+        if luminance(t.half_hour_line) <= luminance(t.hour_line) {
+            wrong.push(format!("half_hour_line ({mode}) is not lighter than hour_line"));
         }
     }
     wrong
+}
+
+fn consider(wrong: &mut Vec<String>, mode: &str, name: &str, fg: Color32, bg: Color32, min: f32, high: bool) {
+    let outline = name.contains("border") || name.contains("edge") || name.starts_with("accent on");
+    let min = if !high || name.contains("disabled") {
+        min
+    } else if min == TEXT || (min == GRAPHIC && outline && !name.starts_with("rule") && !name.contains("faint") && !name.contains("unfocused")) {
+        STRONG
+    } else {
+        min
+    };
+    let got = ratio(fg, bg);
+    if got < min {
+        wrong.push(format!("{name} ({mode}) is {got:.2}, needs {min}"));
+    }
 }
 
 #[test]
@@ -227,7 +279,8 @@ fn the_tick_on_a_chosen_colour_is_the_better_of_black_and_white() {
 
 /// A custom accent: whatever colour the owner picks — the extremes of the cube and a
 /// deterministic sweep of it — is fitted so the same pairs pass as for the presets, in the light
-/// theme, in Classic Light (#1203) and in both greys of the dark one, with high contrast off and on.
+/// theme, in Classic Light and Classic Dark Gray (#1203) and in both greys of the dark one, with
+/// high contrast off and on.
 #[test]
 fn custom_accent_colours_meet_their_contrast() {
     let mut colors = vec![
@@ -266,6 +319,7 @@ fn custom_accent_colours_meet_their_contrast() {
                 let mut modes = vec![(format!("custom {hex} light {hc}"), Tokens::build_choice(false, Accent::Custom, Some(c), high))];
                 if !dark {
                     modes.push((format!("custom {hex} classic light {hc}"), Tokens::build_classic(Accent::Custom, Some(c), high)));
+                    modes.push((format!("custom {hex} classic dark gray {hc}"), Tokens::build_classic_gray(Accent::Custom, Some(c), high)));
                 }
                 if dark {
                     modes.push((format!("custom {hex} dark {hc}"), Tokens::build_choice(true, Accent::Custom, Some(c), high)));
@@ -319,6 +373,7 @@ fn a_list_rows_text_reads_on_whatever_is_under_it() {
         for high in [false, true] {
             themes.push((format!("custom {hex} light {high}"), Tokens::build_choice(false, Accent::Custom, Some(c), high), high));
             themes.push((format!("custom {hex} classic light {high}"), Tokens::build_classic(Accent::Custom, Some(c), high), high));
+            themes.push((format!("custom {hex} classic dark gray {high}"), Tokens::build_classic_gray(Accent::Custom, Some(c), high), high));
             themes.push((format!("custom {hex} dark {high}"), Tokens::build_choice(true, Accent::Custom, Some(c), high), high));
             let blue = Tokens::build_dark_choice(super::DarkStyle::Blue, Accent::Custom, Some(c), high);
             themes.push((format!("custom {hex} blue dark {high}"), blue, high));

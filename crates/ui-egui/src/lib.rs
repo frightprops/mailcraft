@@ -374,7 +374,13 @@ pub mod theme;
 #[cfg(test)]
 mod theme_choice_tests;
 #[cfg(test)]
+mod theme_classic_gray_chrome_tests;
+#[cfg(test)]
+mod theme_classic_gray_content_tests;
+#[cfg(test)]
 mod theme_classic_gray_smoke_tests;
+#[cfg(test)]
+mod theme_classic_gray_tests;
 #[cfg(test)]
 mod theme_classic_tests;
 #[cfg(test)]
@@ -1075,7 +1081,7 @@ pub struct UiState {
     /// the other window settings. The marks are painted over the text; they are not part of the
     /// message and are not sent.
     pub show_formatting_marks: bool,
-    /// Interface theme: light, Classic Light (#1203), dark, or follow the OS appearance.
+    /// Interface theme: light, Classic Light, Classic Dark Gray (#1203), dark, or follow the OS appearance.
     pub theme: theme::Appearance,
     /// High contrast: a stronger version of whichever theme is in use.
     #[serde(deserialize_with = "theme::lenient_bool")]
@@ -1414,7 +1420,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         r#"{"word": string} — ignore the word until MailCraft quits (not saved). A duplicate is a success. A full list (10000 words) is an error. Answers {"word", "ignored": true}"#,
     ),
     ("ui.dictionary.list", "List Dictionary", "File › Options", r#"{} — the custom dictionary, the owner's words. Answers {"words": [string]}"#),
-    ("ui.theme", "Interface Theme", "File › Options", r#"{"value": "light"|"classicLight"|"dark"|"system"}"#),
+    ("ui.theme", "Interface Theme", "File › Options", r#"{"value": "light"|"classicLight"|"classicDarkGray"|"dark"|"system"}"#),
     ("ui.highContrast", "High Contrast", "File › Options", r#"{"on": true|false}"#),
     (
         "ui.animations",
@@ -3496,7 +3502,7 @@ impl MailApp {
                     self.ui.theme = a;
                     Ok(json!({"value": a.code()}))
                 }
-                None => Err("`value` is light, classicLight, dark or system".into()),
+                None => Err("`value` is light, classicLight, classicDarkGray, dark or system".into()),
             },
             "ui.animations" => match s("value").and_then(motion::Motion::from_code) {
                 Some(m) => {

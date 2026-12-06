@@ -3975,6 +3975,12 @@ msgstr "Şehir"
 #. name
 #: crates/ui-egui/src/theme.rs
 #, fuzzy
+msgid "Classic Dark Gray"
+msgstr "Klasik Koyu Gri"
+
+#. name
+#: crates/ui-egui/src/theme.rs
+#, fuzzy
 msgid "Classic Light"
 msgstr "Klasik Açık"
 

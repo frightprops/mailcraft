@@ -381,7 +381,9 @@ impl Tokens {
         self.focus_ring = ink.accent.linear_multiply(focus);
         self.band_chosen = ink.accent.linear_multiply(band_a);
         self.band_meeting = ink.accent.linear_multiply(band_b);
-        self
+        // A palette without its own chrome keeps the selected-slot and people-list fills on this
+        // selection. Classic Dark Gray has set its own and is left alone.
+        self.follow_sheets()
     }
 
     /// This palette made stronger: text and outlines at 7:1 or more on their sheets, firmer
@@ -506,7 +508,7 @@ impl Tokens {
             self.hover_nav = panel.lerp_to_gamma(hover, 0.7);
             self.surface_sunken = surface.linear_multiply(0.55);
         }
-        self
+        self.follow_sheets()
     }
 
     /// The tokens for a window that is `dark`, in `accent`, with high contrast on or off.

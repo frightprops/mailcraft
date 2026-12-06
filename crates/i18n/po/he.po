@@ -3972,6 +3972,12 @@ msgstr "עיר"
 #. name
 #: crates/ui-egui/src/theme.rs
 #, fuzzy
+msgid "Classic Dark Gray"
+msgstr "אפור כהה קלאסי"
+
+#. name
+#: crates/ui-egui/src/theme.rs
+#, fuzzy
 msgid "Classic Light"
 msgstr "בהיר קלאסי"
 

@@ -3976,6 +3976,12 @@ msgstr "Město"
 #. name
 #: crates/ui-egui/src/theme.rs
 #, fuzzy
+msgid "Classic Dark Gray"
+msgstr "Klasický tmavě šedý"
+
+#. name
+#: crates/ui-egui/src/theme.rs
+#, fuzzy
 msgid "Classic Light"
 msgstr "Klasický světlý"
 

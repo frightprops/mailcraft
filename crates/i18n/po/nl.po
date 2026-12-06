@@ -3862,6 +3862,12 @@ msgstr "Plaats"
 #. name
 #: crates/ui-egui/src/theme.rs
 #, fuzzy
+msgid "Classic Dark Gray"
+msgstr "Klassiek donkergrijs"
+
+#. name
+#: crates/ui-egui/src/theme.rs
+#, fuzzy
 msgid "Classic Light"
 msgstr "Klassiek licht"
 

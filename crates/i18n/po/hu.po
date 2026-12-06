@@ -3970,6 +3970,12 @@ msgstr "Város"
 #. name
 #: crates/ui-egui/src/theme.rs
 #, fuzzy
+msgid "Classic Dark Gray"
+msgstr "Klasszikus sötétszürke"
+
+#. name
+#: crates/ui-egui/src/theme.rs
+#, fuzzy
 msgid "Classic Light"
 msgstr "Klasszikus világos"
 

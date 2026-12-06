@@ -3973,6 +3973,12 @@ msgstr "ქალაქი"
 #. name
 #: crates/ui-egui/src/theme.rs
 #, fuzzy
+msgid "Classic Dark Gray"
+msgstr "კლასიკური მუქი ნაცრისფერი"
+
+#. name
+#: crates/ui-egui/src/theme.rs
+#, fuzzy
 msgid "Classic Light"
 msgstr "კლასიკური ღია"
 

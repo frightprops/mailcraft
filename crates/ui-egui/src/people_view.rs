@@ -46,7 +46,7 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
         crate::nav::module_foot(app, ui);
         list(app, ui, &layout);
     });
-    egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.surface)).show(ui, |ui| card(app, ui, layout.total));
+    egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.card_surface)).show(ui, |ui| card(app, ui, layout.total));
 }
 
 /// The contacts picked together are those still there and in the list, and only while the
@@ -274,8 +274,12 @@ pub(crate) fn show_rows<G: Copy + PartialEq>(
         for r in layout.visible(viewport.min.y, viewport.max.y) {
             if let Some(group) = r.heading {
                 let bar = Rect::from_min_size(pos2(origin.x, origin.y + r.top - GROUP_H), vec2(width, GROUP_H));
-                ui.painter().rect_filled(bar, 0.0, t.panel);
-                paint_clipped(ui.painter(), pos2(bar.min.x + 12.0, bar.center().y), width - 24.0, &label(group), semibold(11.5), t.text_dim);
+                let (fill, ink) = match t.chrome {
+                    Some(c) => (c.group_header, c.text),
+                    None => (t.panel, t.text_dim),
+                };
+                ui.painter().rect_filled(bar, 0.0, fill);
+                paint_clipped(ui.painter(), pos2(bar.min.x + 12.0, bar.center().y), width - 24.0, &label(group), semibold(11.5), ink);
             }
             row(ui, r.id, r.copy, Rect::from_min_size(pos2(origin.x, origin.y + r.top), vec2(width, layout.row_h)));
         }
@@ -521,7 +525,8 @@ fn keyboard(app: &mut MailApp, ui: &Ui, layout: &Layout<Group>) {
 const PEOPLE_ROW: &str = "people_list_row";
 
 fn list(app: &mut MailApp, ui: &mut Ui, layout: &PeopleList) {
-    let t = Tokens::get(ui.ctx());
+    let outer = Tokens::get(ui.ctx());
+    let t = if let Some(c) = outer.chrome { outer.on_chrome_fill(c.pane_header) } else { outer };
     ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
     let searching = !app.session.view.people_search.trim().is_empty();
     let total = layout.total;
@@ -531,7 +536,15 @@ fn list(app: &mut MailApp, ui: &mut Ui, layout: &PeopleList) {
         total.to_string()
     };
     let header = Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), 34.0));
-    crate::chrome::pane_title(ui, tl!("People"), &count);
+    if outer.chrome.is_some() {
+        ui.painter().rect_filled(header, 0.0, t.panel);
+    }
+    if outer.chrome.is_some() {
+        let ctx = ui.ctx().clone();
+        Tokens::scoped(&ctx, t, || crate::chrome::pane_title(ui, tl!("People"), &count));
+    } else {
+        crate::chrome::pane_title(ui, tl!("People"), &count);
+    }
     // New Contact, at the right of the heading.
     let button = Rect::from_center_size(pos2(header.max.x - 20.0, header.center().y), vec2(26.0, 24.0));
     let resp = ui.interact(button, ui.scope_id().with("people_new"), Sense::click());
@@ -614,7 +627,7 @@ fn contact_row(app: &mut MailApp, ui: &mut Ui, id: Id, copy: u16, rect: Rect, la
     }
     let p = ui.painter();
     if selected {
-        p.rect_filled(rect, 0.0, t.selection);
+        p.rect_filled(rect, 0.0, t.selection_people);
     } else if resp.hovered() {
         p.rect_filled(rect, 0.0, t.hover_subtle);
     }

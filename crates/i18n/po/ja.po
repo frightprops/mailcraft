@@ -3968,6 +3968,12 @@ msgstr "市区町村"
 #. name
 #: crates/ui-egui/src/theme.rs
 #, fuzzy
+msgid "Classic Dark Gray"
+msgstr "クラシック ダーク グレー"
+
+#. name
+#: crates/ui-egui/src/theme.rs
+#, fuzzy
 msgid "Classic Light"
 msgstr "クラシック ライト"
 

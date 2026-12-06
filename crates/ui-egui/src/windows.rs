@@ -1514,7 +1514,7 @@ fn contents(app: &mut MailApp, ui: &mut Ui, id: u64, what: &mut What, own_keys: 
                     .frame(egui::Frame::NONE.fill(t.ribbon).inner_margin(egui::Margin::symmetric(10, 5)))
                     .show(ui, |ui| close = actions(app, ui, &m, id, own_keys, true));
             }
-            egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.surface)).show(ui, |ui| {
+            egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.reading_surface)).show(ui, |ui| {
                 crate::reading::show_message(app, ui, &m, Place::Window(id));
             });
             app.hit.scope(scope);
@@ -1528,7 +1528,7 @@ fn contents(app: &mut MailApp, ui: &mut Ui, id: u64, what: &mut What, own_keys: 
                 .frame(egui::Frame::NONE.fill(t.ribbon).inner_margin(egui::Margin::symmetric(10, 5)))
                 .show(ui, |ui| asked = crate::opened_message::bar(app, ui));
             let scope = app.hit.scope(id);
-            egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.surface)).show(ui, |ui| {
+            egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.reading_surface)).show(ui, |ui| {
                 crate::reading::show_file_message(app, ui, &m, Place::Window(id));
             });
             app.hit.scope(scope);

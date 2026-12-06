@@ -350,7 +350,9 @@ pub(crate) fn caret_at_end(ctx: &egui::Context, text: &str) {
 }
 
 pub fn title_bar(app: &mut MailApp, ui: &mut Ui) {
-    let t = Tokens::get(ui.ctx());
+    let outer = Tokens::get(ui.ctx());
+    // The dark bar, when this palette has one. Otherwise the tokens the window already uses.
+    let t = if outer.chrome.is_some() { outer.on_chrome() } else { outer };
     let mac = app.integrated_titlebar;
     // The first button stands over the module bar's icons.
     let left = if mac { MAC_CONTENT_LEFT as i8 } else { 10 };
@@ -361,62 +363,88 @@ pub fn title_bar(app: &mut MailApp, ui: &mut Ui) {
         .show_separator_line(false)
         .frame(egui::Frame::NONE.fill(t.title_bar).inner_margin(egui::Margin { left, right: 10, top: 0, bottom: 0 }))
         .show(ui, |ui| {
-            let full = ui.max_rect();
-            // Drag the window by the title bar (integrated title bar on macOS).
-            let drag = ui.interact(full, ui.scope_id().with("title_drag"), Sense::click_and_drag());
-            if drag.drag_started() {
-                ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
-            }
-            if drag.double_clicked() {
-                let max = ui.ctx().input(|i| i.viewport().maximized.unwrap_or(false));
-                ui.ctx().send_viewport_cmd(egui::ViewportCommand::Maximized(!max));
-            }
-            let mut qat_end = full.min.x;
-            let mut right_start = full.max.x;
-            ui.horizontal_centered(|ui| {
-                ui.spacing_mut().item_spacing = vec2(2.0, 0.0);
-                // MailCraft's mark, then the Quick Access Toolbar: Send/Receive, Undo, Redo.
-                let (mark, _) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
-                if let Some(icon) = title_icon(ui.ctx()) {
-                    ui.painter().image(icon.id(), mark, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), egui::Color32::WHITE);
+            let ctx = ui.ctx().clone();
+            let mut paint = |ui: &mut Ui| {
+                // Kept from before the chrome visuals, so the search box can be a mid-light field again.
+                let saved_style = outer.chrome.map(|_| (**ui.style()).clone());
+                if saved_style.is_some() {
+                    Tokens::chrome_visuals(ui, &t);
                 }
-                ui.add_space(8.0);
-                let sync_tip = if app.syncing() { tl!("Sending and receiving…") } else { tl!("Send/Receive All Folders") };
-                qat_button(ui, app, "sync", sync_tip, "ui.sync");
-                let undo = crate::i18n::fmt(tl!("Undo {what}"), &[("what", tl!(app.session.undo_label().unwrap_or("")))]);
-                qat_button(ui, app, "undo", undo.trim(), "edit.undo");
-                let redo = crate::i18n::fmt(tl!("Redo {what}"), &[("what", tl!(app.session.redo_label().unwrap_or("")))]);
-                qat_button(ui, app, "redo", redo.trim(), "edit.redo");
-                qat_end = ui.min_rect().max.x;
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    // The account in use.
-                    let me = app
-                        .session
-                        .mailbox
-                        .folder(app.session.view.folder)
-                        .and_then(|f| app.session.mailbox.account(f.account))
-                        .or(app.session.mailbox.default_account());
-                    let address = me.map(|a| a.address()).unwrap_or_default();
-                    let (r, resp) = ui.allocate_exact_size(vec2(avatar_h, avatar_h), Sense::click());
-                    crate::widgets::avatar(ui, r.center(), avatar_h / 2.0 - 1.0, &address);
-                    let tip = if address.email.is_empty() { tl!("No account yet: File › Add Account").to_string() } else { address.full() };
-                    if resp.on_hover_text(tip).clicked() {
-                        let _ = app.run("ui.backstage", json!({"value": true, "page": "info"}));
+                let full = ui.max_rect();
+                // Drag the window by the title bar (integrated title bar on macOS).
+                let drag = ui.interact(full, ui.scope_id().with("title_drag"), Sense::click_and_drag());
+                if drag.drag_started() {
+                    ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
+                }
+                if drag.double_clicked() {
+                    let max = ui.ctx().input(|i| i.viewport().maximized.unwrap_or(false));
+                    ui.ctx().send_viewport_cmd(egui::ViewportCommand::Maximized(!max));
+                }
+                let mut qat_end = full.min.x;
+                let mut right_start = full.max.x;
+                ui.horizontal_centered(|ui| {
+                    ui.spacing_mut().item_spacing = vec2(2.0, 0.0);
+                    // MailCraft's mark, then the Quick Access Toolbar: Send/Receive, Undo, Redo.
+                    let (mark, _) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
+                    if let Some(icon) = title_icon(ui.ctx()) {
+                        ui.painter().image(
+                            icon.id(),
+                            mark,
+                            egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+                            egui::Color32::WHITE,
+                        );
                     }
                     ui.add_space(8.0);
-                    diagnostics_pill(ui, app, avatar_h.min(PILL));
-                    ui.add_space(4.0);
-                    report_pill(ui, app, avatar_h.min(PILL));
-                    right_start = ui.min_rect().min.x;
+                    let sync_tip = if app.syncing() { tl!("Sending and receiving…") } else { tl!("Send/Receive All Folders") };
+                    qat_button(ui, app, "sync", sync_tip, "ui.sync");
+                    let undo = crate::i18n::fmt(tl!("Undo {what}"), &[("what", tl!(app.session.undo_label().unwrap_or("")))]);
+                    qat_button(ui, app, "undo", undo.trim(), "edit.undo");
+                    let redo = crate::i18n::fmt(tl!("Redo {what}"), &[("what", tl!(app.session.redo_label().unwrap_or("")))]);
+                    qat_button(ui, app, "redo", redo.trim(), "edit.redo");
+                    qat_end = ui.min_rect().max.x;
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        // The account in use.
+                        let me = app
+                            .session
+                            .mailbox
+                            .folder(app.session.view.folder)
+                            .and_then(|f| app.session.mailbox.account(f.account))
+                            .or(app.session.mailbox.default_account());
+                        let address = me.map(|a| a.address()).unwrap_or_default();
+                        let (r, resp) = ui.allocate_exact_size(vec2(avatar_h, avatar_h), Sense::click());
+                        crate::widgets::avatar(ui, r.center(), avatar_h / 2.0 - 1.0, &address);
+                        let tip = if address.email.is_empty() { tl!("No account yet: File › Add Account").to_string() } else { address.full() };
+                        if resp.on_hover_text(tip).clicked() {
+                            let _ = app.run("ui.backstage", json!({"value": true, "page": "info"}));
+                        }
+                        ui.add_space(8.0);
+                        diagnostics_pill(ui, app, avatar_h.min(PILL));
+                        ui.add_space(4.0);
+                        report_pill(ui, app, avatar_h.min(PILL));
+                        right_start = ui.min_rect().min.x;
+                    });
                 });
-            });
-            // The search box, centred, as wide as the space allows.
-            let room = (right_start - qat_end - 40.0).max(0.0);
-            let w = room.min(520.0);
-            app.search_box_shown = w >= 220.0;
-            if w >= 220.0 {
-                let cx = full.center().x.clamp(qat_end + 20.0 + w / 2.0, (right_start - 20.0 - w / 2.0).max(qat_end + 20.0 + w / 2.0));
-                search_box(app, ui, Rect::from_center_size(pos2(cx, full.center().y), vec2(w, search_h)));
+                // The search box, centred, as wide as the space allows.
+                let room = (right_start - qat_end - 40.0).max(0.0);
+                let w = room.min(520.0);
+                app.search_box_shown = w >= 220.0;
+                if w >= 220.0 {
+                    let cx = full.center().x.clamp(qat_end + 20.0 + w / 2.0, (right_start - 20.0 - w / 2.0).max(qat_end + 20.0 + w / 2.0));
+                    let box_rect = Rect::from_center_size(pos2(cx, full.center().y), vec2(w, search_h));
+                    // The box, its suggestions and its menu stay the mid-light field: dark ink on it.
+                    if let Some(saved) = saved_style {
+                        ui.set_style(saved);
+                        let search_ctx = ui.ctx().clone();
+                        Tokens::scoped(&search_ctx, outer, || search_box(app, ui, box_rect));
+                    } else {
+                        search_box(app, ui, box_rect);
+                    }
+                }
+            };
+            if outer.chrome.is_some() {
+                Tokens::scoped(&ctx, t, || paint(ui));
+            } else {
+                paint(ui);
             }
         });
 }
@@ -466,9 +494,16 @@ pub(crate) fn sync_shown(app: &MailApp) -> SyncShown {
 
 /// The status bar, across the foot of the window.
 pub fn status_bar(app: &mut MailApp, ui: &mut Ui) {
-    let t = Tokens::get(ui.ctx());
+    let outer = Tokens::get(ui.ctx());
     // Filled with the accent where the theme has it so (#1203): what is on it in the accent's ink.
-    let t = if t.status_band { t.on_band(t.accent) } else { t };
+    // Classic Dark Gray's bar is the chrome's own step, and only when the accent band is not on.
+    let t = if outer.status_band {
+        outer.on_band(outer.accent)
+    } else if let Some(c) = outer.chrome {
+        outer.on_chrome_fill(c.status_bar)
+    } else {
+        outer
+    };
     let ctx = ui.ctx().clone();
     egui::Panel::bottom("status")
         .exact_size(STATUS_BAR_H)
@@ -477,7 +512,10 @@ pub fn status_bar(app: &mut MailApp, ui: &mut Ui) {
         .frame(egui::Frame::NONE.fill(t.status_bar).inner_margin(egui::Margin { left: 12, right: 12, top: 0, bottom: 0 }))
         .show(ui, |ui| {
             Tokens::scoped(&ctx, t, || {
-                if t.status_band {
+                if outer.chrome.is_some() && !outer.status_band {
+                    Tokens::chrome_visuals(ui, &t);
+                }
+                if t.status_band || (outer.chrome.is_some() && !outer.status_band) {
                     ui.visuals_mut().hyperlink_color = t.text;
                 }
                 let full_w = ui.available_width();

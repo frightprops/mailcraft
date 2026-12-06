@@ -188,7 +188,7 @@ fn on_screen(size: Option<u8>) -> f32 {
 /// window's monospaced font for a list that asks for `monospace`.
 pub(super) fn text_format(style: &Style, plain: bool, t: &Tokens, fonts: &mut Chooser) -> TextFormat {
     if plain {
-        return TextFormat::simple(regular(BASE_SIZE), t.text);
+        return TextFormat::simple(regular(BASE_SIZE), t.reading_text);
     }
     let size = on_screen(style.size);
     // The font chosen, from the face installed on this computer; the window's own when there is
@@ -201,8 +201,9 @@ pub(super) fn text_format(style: &Style, plain: bool, t: &Tokens, fonts: &mut Ch
         Some(Pick::Own) | None if style.bold => semibold(size),
         Some(Pick::Own) | None => regular(size),
     };
-    let own = style.color.as_deref().and_then(|c| egui::Color32::from_hex(c).ok()).map(|c| crate::reading::colors::readable(c, t.surface));
-    let color = if style.link.is_some() { t.accent_text } else { own.unwrap_or(t.text) };
+    // The page the body is typed on. Other palettes' reading surface is the sheet.
+    let own = style.color.as_deref().and_then(|c| egui::Color32::from_hex(c).ok()).map(|c| crate::reading::colors::readable(c, t.reading_surface));
+    let color = if style.link.is_some() { t.accent_text } else { own.unwrap_or(t.reading_text) };
     // A highlight is drawn as it is chosen, and the text over it kept readable on it.
     let background = style.highlight.as_deref().and_then(|c| egui::Color32::from_hex(c).ok());
     let color = background.map_or(color, |paper| crate::reading::colors::readable(color, paper));
@@ -224,6 +225,8 @@ struct LayoutKey {
     /// Which message and document fonts egui has: a family read for a font arrives a frame after
     /// it was asked for, and what is drawn in it is laid out again ([`crate::fonts::generation`]).
     fonts: u64,
+    /// Classic Dark Gray's white page: the ink changes while `dark` does not.
+    white_page: bool,
 }
 
 /// A picture in a paragraph, laid out: where it stands in the paragraph's text and where it is
@@ -1074,6 +1077,7 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
         pictures: pictures_key(&shown),
         marks: app.ui.show_formatting_marks,
         fonts: crate::fonts::generation(&ctx),
+        white_page: t.chrome.is_some(),
     };
     let store = store(&ctx, id);
     let mut layout = store.lock().unwrap_or_else(|e| e.into_inner());
@@ -1503,7 +1507,7 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
         if !sel.is_empty() && sel.start() <= p.end() && sel.end() >= p.start {
             paint_selection(painter, p, at, sel, fill);
         }
-        painter.galley(at, p.galley.clone(), t.text);
+        painter.galley(at, p.galley.clone(), t.reading_text);
         if app.ui.show_formatting_marks {
             paint_marks(painter, p, at, t.blue);
         }
@@ -1560,7 +1564,11 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
             }
         }
         let row = p.galley.rows.first().map_or(Rect::from_min_size(at, vec2(0.0, p.height())), |r| r.rect().translate(at.to_vec2()));
-        let ink = if plain { t.text } else { p.source.runs.first().map_or(t.text, |r| if r.style.link.is_some() { t.accent_text } else { t.text }) };
+        let ink = if plain {
+            t.reading_text
+        } else {
+            p.source.runs.first().map_or(t.reading_text, |r| if r.style.link.is_some() { t.accent_text } else { t.reading_text })
+        };
         let size = if plain { BASE_SIZE } else { on_screen(p.source.runs.first().and_then(|r| r.style.size)) };
         // The marker stands in the last step of the indent: a bullet of the level's kind (filled
         // circle, open circle, square, and round again), or the item's number.
@@ -1610,14 +1618,14 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
     let caret = layout.caret(sel.head).translate(origin.to_vec2());
     if focused {
         if st.preedit.is_empty() {
-            painter.line_segment([caret.center_top(), caret.center_bottom()], Stroke::new(1.5, t.text));
+            painter.line_segment([caret.center_top(), caret.center_bottom()], Stroke::new(1.5, t.reading_text));
         } else {
             // What the input method is composing, over the text at the caret until it is typed.
-            let galley = ctx.fonts_mut(|f| f.layout_no_wrap(st.preedit.clone(), regular(BASE_SIZE), t.text));
+            let galley = ctx.fonts_mut(|f| f.layout_no_wrap(st.preedit.clone(), regular(BASE_SIZE), t.reading_text));
             let r = Rect::from_min_size(caret.left_top(), galley.size());
             painter.rect_filled(r.expand(1.0), 2.0, t.input);
-            painter.galley(r.min, galley, t.text);
-            painter.line_segment([r.left_bottom(), r.right_bottom()], Stroke::new(1.0, t.text));
+            painter.galley(r.min, galley, t.reading_text);
+            painter.line_segment([r.left_bottom(), r.right_bottom()], Stroke::new(1.0, t.reading_text));
         }
         let to_global = ctx.layer_transform_to_global(ui.layer_id()).unwrap_or_default();
         ctx.output_mut(|o| {

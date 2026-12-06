@@ -3300,6 +3300,11 @@ msgstr ""
 
 #. name
 #: crates/ui-egui/src/theme.rs
+msgid "Classic Dark Gray"
+msgstr ""
+
+#. name
+#: crates/ui-egui/src/theme.rs
 msgid "Classic Light"
 msgstr ""
 

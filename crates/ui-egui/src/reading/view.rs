@@ -210,9 +210,9 @@ struct Key {
     /// In whole points.
     width: u32,
     dark: bool,
-    /// A light page ([`on_light_page`]) in a dark window: turned on as the window turns dark,
-    /// `dark` (the page's) stays as it was. In the light theme the page is the window's own, and
-    /// turning the switch lays nothing out again.
+    /// A light page ([`on_light_page`]) in a dark window, or Classic Dark Gray's white page:
+    /// turned on as the window turns dark, `dark` (the page's) stays as it was. In the light
+    /// theme the page is the window's own, and turning the switch lays nothing out again.
     light: bool,
     /// High contrast, which the colours of the text are worked out for and which leaves out the
     /// pictures behind boxes ([`super::backdrop::tint`]): turning it on or off lays out again.
@@ -458,8 +458,9 @@ pub fn doc_shown(ctx: &egui::Context, message: &Arc<Message>, place: Place, can_
 /// as they have come.
 pub fn show(app: &mut MailApp, ui: &mut Ui, message: &Arc<Message>, place: Place, access: Access) {
     let ctx = ui.ctx().clone();
+    let window = Tokens::get(&ctx);
     let light = on_light_page(app, place);
-    let t = if light { Tokens::light() } else { Tokens::get(&ctx) };
+    let t = window.reading_layout(light);
     // In steps of a few points, so that dragging the pane's edge does not lay a long message out
     // again for every pixel.
     let width = ((ui.available_width().min(super::MAX_TEXT_WIDTH) / WIDTH_STEP).floor() * WIDTH_STEP).max(1.0);
@@ -511,7 +512,9 @@ pub fn show(app: &mut MailApp, ui: &mut Ui, message: &Arc<Message>, place: Place
         width: width as u32,
         zoom: zoom.to_bits(),
         dark: t.dark,
-        light: light && Tokens::get(&ctx).dark,
+        // A light page in a dark window, and Classic Dark Gray's white page: either one lays the
+        // body out again. In the light theme the page is the window's own, so the switch does not.
+        light: light && (window.dark || window.chrome.is_some()),
         high_contrast: t.high_contrast,
         japanese: crate::theme::japanese_preferred(&ctx),
         scale: ctx.pixels_per_point().to_bits(),
@@ -613,22 +616,23 @@ fn wheel_zoom(app: &mut MailApp, ui: &Ui) {
     let _ = app.run("view.zoom", serde_json::json!({"step": step}));
 }
 
-/// Whether a message's body is shown on a light page in the light theme's colours, whatever the
-/// window's theme: the owner asked for it, and it is a message being read (not the original
-/// under a reply being written, nor File › Signatures' sample).
+/// Whether a message's body is shown on a light page: the owner asked for light messages in a
+/// dark window, or the window is Classic Dark Gray, whose reading page is always white. A quote
+/// under a reply, and File › Signatures' sample, stay on the sheet.
 pub fn on_light_page(app: &MailApp, place: Place) -> bool {
-    app.ui.light_messages && matches!(place, Place::Pane | Place::Window(_))
+    matches!(place, Place::Pane | Place::Window(_)) && (app.ui.light_messages || app.ui.theme == crate::theme::Appearance::ClassicDarkGray)
 }
 
-/// What the body scrolls on: the light theme's page when [`on_light_page`] (the edges of the
-/// scrolling fade to it too), with the light theme's visuals in `ui` for what egui draws on it,
-/// its scroll bars; else the window's own.
+/// What the body scrolls on. A light page ([`on_light_page`]) takes the light theme's visuals
+/// (its scroll bars) and [`Tokens::reading_body_fill`]: the light theme's sheet, except Classic
+/// Dark Gray, which stays on its own white page whatever the light-messages switch says. Any
+/// other page adds no fill; the pane is already that colour.
 pub fn page(app: &MailApp, place: Place, ui: &mut Ui) -> egui::Frame {
     if !on_light_page(app, place) {
         return egui::Frame::NONE;
     }
     *ui.visuals_mut() = ui.ctx().style_of(egui::Theme::Light).visuals.clone();
-    egui::Frame::NONE.fill(Tokens::light().surface)
+    egui::Frame::NONE.fill(Tokens::get(ui.ctx()).reading_body_fill(app.ui.light_messages, true))
 }
 
 /// Look at what is laid out of a message's body where it is shown, when it is shown there.

@@ -175,6 +175,7 @@ impl Tokens {
             ink_on_light: surface,
             ..t
         }
+        .follow_sheets()
     }
 
     /// The blue-tinted dark palette made stronger: the greys [`Tokens::high_contrast`] gives the
@@ -219,6 +220,6 @@ impl Tokens {
         self.hover_subtle = hover.linear_multiply(0.6);
         self.hover_nav = panel.lerp_to_gamma(hover, 0.7);
         self.surface_sunken = surface.linear_multiply(0.55);
-        self
+        self.follow_sheets()
     }
 }

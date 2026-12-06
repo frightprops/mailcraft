@@ -84,6 +84,8 @@ pub use select::Selections;
 pub(crate) use select::{inspect as selection_inspect, scroll_of, select_all_params};
 pub(crate) use signature::row_seal as signature_seal;
 pub(crate) use view::char_at;
+#[cfg(test)]
+pub(crate) use view::on_light_page;
 pub(crate) use warnings::row_mark as warning_mark;
 
 use crate::theme::{Tokens, paint_clipped, regular, semibold};
@@ -531,10 +533,17 @@ pub(crate) fn header_date_on_own_line(row: f32, date: f32) -> bool {
 }
 
 fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictures: impl FnOnce(&mut MailApp, &mut Ui, &Tokens)) {
-    let t = Tokens::get(ui.ctx());
+    let outer = Tokens::get(ui.ctx());
+    // The band behind the subject, only in the reading pane and a message's own window. A quote
+    // under a reply, and a signature sample, stay on the sheet.
+    let band = outer.chrome.filter(|_| matches!(place, Place::Pane | Place::Window(_)));
+    let t = if let Some(c) = band { outer.on_chrome_fill(c.pane_header) } else { outer };
     // The texts that can be selected are laid out here and painted once the pointer has had its
     // say ([`select::header`]).
     let mut fields = select::Fields::default();
+    let span = ui.available_rect_before_wrap();
+    // Behind the words, so the dark band does not cover them. Nothing is added when there is no band.
+    let slot = band.map(|_| ui.painter().add(egui::Shape::Noop));
     let around = egui::Frame::NONE.inner_margin(egui::Margin { left: 20, right: 12, top: 12, bottom: 10 }).show(ui, |ui| {
         ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
         // What may not be what it seems about it, above everything else (#508).
@@ -552,23 +561,32 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
             let buttons = ACTIONS.iter().map(|(_, label, _)| crate::widgets::icon_text_width(ui, tl!(label))).sum::<f32>()
                 + if m.id == 0 { 3.0 * spacing } else { crate::widgets::icon_text_width(ui, react::label()) + 4.0 * spacing };
             let show_actions = |ui: &mut Ui| {
-                ui.spacing_mut().item_spacing.x = spacing;
-                for (icon, label, id) in ACTIONS {
-                    if id == "mail.delete" && m.id != 0 {
-                        // Reserve the whole button before its ID scope, so a wrapped row moves it together.
-                        let size = vec2(crate::widgets::icon_text_width(ui, react::label()), 24.0);
-                        ui.allocate_ui_with_layout(size, egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                            ui.push_id(("react", m.id), |ui| react::button(app, ui, m));
-                        });
+                let mut draw = |ui: &mut Ui| {
+                    ui.spacing_mut().item_spacing.x = spacing;
+                    for (icon, label, id) in ACTIONS {
+                        if id == "mail.delete" && m.id != 0 {
+                            // Reserve the whole button before its ID scope, so a wrapped row moves it together.
+                            let size = vec2(crate::widgets::icon_text_width(ui, react::label()), 24.0);
+                            ui.allocate_ui_with_layout(size, egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                                ui.push_id(("react", m.id), |ui| react::button(app, ui, m));
+                            });
+                        }
+                        let label = tl!(label);
+                        let key = crate::widgets::shortcut_text(app, id);
+                        let button = crate::widgets::icon_text_button(ui, icon, label, true);
+                        button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+                        let button = if key.is_empty() { button } else { button.on_hover_text(format!("{label} ({key})")) };
+                        if button.clicked() {
+                            let _ = app.run(id, json!({}));
+                        }
                     }
-                    let label = tl!(label);
-                    let key = crate::widgets::shortcut_text(app, id);
-                    let button = crate::widgets::icon_text_button(ui, icon, label, true);
-                    button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-                    let button = if key.is_empty() { button } else { button.on_hover_text(format!("{label} ({key})")) };
-                    if button.clicked() {
-                        let _ = app.run(id, json!({}));
-                    }
+                };
+                // Reply and the rest in the chrome's ink, so they read on the dark band.
+                if band.is_some() {
+                    let ctx = ui.ctx().clone();
+                    Tokens::scoped(&ctx, t, || draw(ui));
+                } else {
+                    draw(ui);
                 }
             };
             let subject_fits = subject.len() <= 512 && {
@@ -618,11 +636,13 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
                     let tag_room = if external { warnings::external_tag_width(ui, &t) + TAG_GAP } else { 0.0 };
                     let has_address = !m.from.name.is_empty();
                     let looks_like_address = mailcraft_model::confusables::as_seen(&m.from.name, 1_000).contains('@');
-                    let name = egui::RichText::new(m.from.display().to_string()).font(semibold(13.0)).color(if looks_like_address {
-                        t.orange
+                    let name_ink = if looks_like_address {
+                        // The sheet's orange is a dark ink. On the dark band it is eased toward white.
+                        if band.is_some() { t.orange.lerp_to_gamma(egui::Color32::WHITE, 0.72) } else { t.orange }
                     } else {
                         t.text
-                    });
+                    };
+                    let name = egui::RichText::new(m.from.display().to_string()).font(semibold(13.0)).color(name_ink);
                     let address_text = format!("<{}>", m.from.email);
                     let name_width = ui.painter().layout_no_wrap(m.from.display().to_string(), semibold(13.0), t.text).size().x;
                     let address_width = ui.painter().layout_no_wrap(address_text.clone(), regular(11.5), t.text_dim).size().x;
@@ -698,6 +718,11 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
         notes(app, ui, m, &t, pictures);
         attachments(app, ui, m, place, &t);
     });
+    if let (Some(slot), Some(c)) = (slot, band) {
+        let rect = around.response.rect;
+        let wide = egui::Rect::from_min_max(egui::pos2(span.min.x, rect.min.y), egui::pos2(span.max.x, rect.max.y));
+        ui.painter().set(slot, egui::Shape::rect_filled(wide, 0.0, c.pane_header));
+    }
     select::header(app, ui, place, fields, around.response.rect);
     let r = ui.available_rect_before_wrap();
     ui.painter().line_segment([pos2(r.min.x, r.min.y), pos2(r.max.x, r.min.y)], Stroke::new(1.0, t.border));

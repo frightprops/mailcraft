@@ -740,6 +740,55 @@ fn mix(a: Color32, b: Color32, k: f32) -> Color32 {
     a.lerp_to_gamma(b, if k.is_finite() { k.clamp(0.0, 1.0) } else { 0.0 })
 }
 
+/// How much of today's colour tints a Classic Dark Gray column. The solid wash is heavy on the
+/// warm grid; this keeps the hours readable and still marks the day.
+const TODAY_TINT: u8 = 88;
+
+/// `src` over `dst`, as the painter blends a translucent colour.
+fn over(src: Color32, dst: Color32) -> Color32 {
+    let keep = 1.0 - f32::from(src.a()) / 255.0;
+    let ch = |s: u8, d: u8| (f32::from(s) + f32::from(d) * keep).round().clamp(0.0, 255.0) as u8;
+    Color32::from_rgb(ch(src.r(), dst.r()), ch(src.g(), dst.g()), ch(src.b(), dst.b()))
+}
+
+/// Work-hour and off-hour fills of one day column. Other palettes paint today as they did
+/// (`today`, and off-hours mixed toward it). Classic Dark Gray paints the warm hours and lays a
+/// light accent tint on today.
+pub(crate) fn column_fills(t: &Tokens, today: bool) -> (Color32, Color32) {
+    if today && t.chrome.is_none() {
+        (t.today, mix(t.off_hours, t.today, 0.6))
+    } else if today {
+        let tint = Color32::from_rgba_unmultiplied(t.today.r(), t.today.g(), t.today.b(), TODAY_TINT);
+        (over(tint, t.work_hours), over(tint, t.off_hours))
+    } else {
+        (t.work_hours, t.off_hours)
+    }
+}
+
+/// A month cell's fill, or nothing when the cell stays the sheet (every palette but Classic Dark
+/// Gray, for a day of the month being shown that is not today).
+pub(crate) fn month_cell_fill(t: &Tokens, today: bool, outside: bool) -> Option<Color32> {
+    if today && t.chrome.is_none() {
+        Some(t.today)
+    } else if today {
+        Some(column_fills(t, true).0)
+    } else if outside {
+        Some(t.off_hours)
+    } else if t.chrome.is_some() {
+        Some(t.work_hours)
+    } else {
+        None
+    }
+}
+
+/// The colour of a grid line at `minute`. Full hours and half hours keep the lines the calendar
+/// already drew; Classic Dark Gray draws the working-day's start and end in [`Tokens::work_boundary`].
+pub(crate) fn grid_line(t: &Tokens, minute: i64, work_start: i64, work_end: i64) -> Color32 {
+    let hour = minute.rem_euclid(60) == 0;
+    let ordinary = if hour { t.hour_line } else { t.half_hour_line };
+    if t.chrome.is_some() && (minute == work_start || minute == work_end) { t.work_boundary } else { ordinary }
+}
+
 /// The light or the dark ink of the theme, whichever reads on `bg`.
 fn ink_on(bg: Color32, t: &Tokens) -> Color32 {
     let luma = 0.299 * f32::from(bg.r()) + 0.587 * f32::from(bg.g()) + 0.114 * f32::from(bg.b());
@@ -1137,7 +1186,8 @@ impl Blocks {
 // ---- side pane ----
 
 fn side_pane(app: &mut MailApp, ui: &mut Ui) {
-    let t = Tokens::get(ui.ctx());
+    let outer = Tokens::get(ui.ctx());
+    let t = if let Some(c) = outer.chrome { outer.on_chrome_fill(c.sidebar) } else { outer };
     let width = if app.ui.folder_pane_width.is_finite() { app.ui.folder_pane_width.clamp(200.0, 360.0) } else { 230.0 };
     let panel = egui::Panel::left("calendar_side")
         .default_size(width)
@@ -1146,27 +1196,38 @@ fn side_pane(app: &mut MailApp, ui: &mut Ui) {
         .frame(egui::Frame::NONE.fill(t.panel).stroke(Stroke::new(1.0, t.border)));
     panel.show(ui, |ui| {
         crate::nav::module_foot(app, ui);
-        ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-        // As many months as the pane has room for over the list of calendars; one at the least.
-        let groups = calendar_groups(app);
-        let list_h: f32 = groups.iter().map(|group| 30.0 + if group.folded { 0.0 } else { group.rows.len() as f32 * 26.0 }).sum();
-        // (The line under a calendar that is on this computer only takes of the room that is
-        // left over under the list; where there is none, the pane scrolls.)
-        // The account whose sign-in lacks only the optional extras, which a quiet line says.
-        let extras = extras_account(app);
-        let foot = if extras.is_some() { EXTRAS_H } else { 0.0 };
-        let room = ui.available_height() - list_h - foot - 28.0;
-        let months = if room.is_finite() { ((room / MINI_MONTH_H).floor().max(1.0) as usize).min(MAX_MINI_MONTHS) } else { 1 };
-        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.add_space(8.0);
-            date_navigator(app, ui, months);
-            ui.add_space(12.0);
-            calendar_list(app, ui, groups);
-            if let Some(account) = extras {
-                extras_line(app, ui, account);
+        let mut body = |ui: &mut Ui| {
+            if t.chrome.is_some() {
+                Tokens::chrome_visuals(ui, &t);
             }
-            ui.add_space(8.0);
-        });
+            ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+            // As many months as the pane has room for over the list of calendars; one at the least.
+            let groups = calendar_groups(app);
+            let list_h: f32 = groups.iter().map(|group| 30.0 + if group.folded { 0.0 } else { group.rows.len() as f32 * 26.0 }).sum();
+            // (The line under a calendar that is on this computer only takes of the room that is
+            // left over under the list; where there is none, the pane scrolls.)
+            // The account whose sign-in lacks only the optional extras, which a quiet line says.
+            let extras = extras_account(app);
+            let foot = if extras.is_some() { EXTRAS_H } else { 0.0 };
+            let room = ui.available_height() - list_h - foot - 28.0;
+            let months = if room.is_finite() { ((room / MINI_MONTH_H).floor().max(1.0) as usize).min(MAX_MINI_MONTHS) } else { 1 };
+            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                ui.add_space(8.0);
+                date_navigator(app, ui, months);
+                ui.add_space(12.0);
+                calendar_list(app, ui, groups);
+                if let Some(account) = extras {
+                    extras_line(app, ui, account);
+                }
+                ui.add_space(8.0);
+            });
+        };
+        if t.chrome.is_some() {
+            let ctx = ui.ctx().clone();
+            Tokens::scoped(&ctx, t, || body(ui));
+        } else {
+            body(ui);
+        }
     });
 }
 
@@ -1270,6 +1331,9 @@ fn date_navigator(app: &mut MailApp, ui: &mut Ui, months: usize) {
     let mut week_rows = Vec::with_capacity(months * 6);
     let mut step = 0;
     for m in 0..months {
+        // A flat block behind this month, painted under its days. Nothing when the pane is not chrome.
+        let back = t.chrome.map(|_| ui.painter().add(Shape::Noop));
+        let top = ui.cursor().min.y;
         let month = first_month.add_months(i32::try_from(m).unwrap_or(0));
         // Its name; over the first of them, the arrows.
         let (r, _) = ui.allocate_exact_size(vec2(width, MINI_TITLE_H), Sense::hover());
@@ -1391,6 +1455,13 @@ fn date_navigator(app: &mut MailApp, ui: &mut Ui, months: usize) {
             }
         }
         ui.add_space(6.0);
+        if let (Some(back), Some(c)) = (back, t.chrome) {
+            let rect = Rect::from_min_max(
+                pos2(ui.min_rect().min.x + 4.0, top),
+                pos2((ui.min_rect().min.x + width - 4.0).max(ui.min_rect().min.x + 4.0), ui.cursor().min.y - 2.0),
+            );
+            ui.painter().set(back, Shape::rect_filled(rect, 0.0, c.mini_calendar));
+        }
     }
     if step != 0 {
         first_month = first_month.add_months(step);
@@ -2148,23 +2219,29 @@ fn local_notice(app: &mut MailApp, ui: &mut Ui) {
 }
 
 fn header(app: &mut MailApp, ui: &mut Ui) {
-    let t = Tokens::get(ui.ctx());
+    let outer = Tokens::get(ui.ctx());
+    let t = if let Some(c) = outer.chrome { outer.on_chrome_fill(c.pane_header) } else { outer };
+    // Today and the arrows stay mid-light buttons with dark ink. The title takes the chrome.
+    let buttons = if outer.chrome.is_some() { outer } else { t };
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), HEADER_H), Sense::hover());
     let p = ui.painter().clone();
+    if outer.chrome.is_some() {
+        p.rect_filled(r, 0.0, t.panel);
+    }
     let (top, height) = (r.center().y - 14.0, 28.0);
 
     let label = tl!("Today");
     let tr = Rect::from_min_size(pos2(r.min.x + 12.0, top), vec2(text_w(ui, label, medium(12.0)) + 26.0, height));
     let resp = ui.interact(tr, ui.scope_id().with("calendar_today"), Sense::click());
     let fill = if resp.is_pointer_button_down_on() {
-        t.pressed
+        buttons.pressed
     } else if resp.hovered() {
-        t.hover
+        buttons.hover
     } else {
-        t.surface
+        buttons.surface
     };
-    p.rect(tr, 4.0, fill, Stroke::new(1.0, t.border_strong), StrokeKind::Inside);
-    p.text(tr.center(), Align2::CENTER_CENTER, label, medium(12.0), t.text);
+    p.rect(tr, 4.0, fill, Stroke::new(1.0, buttons.border_strong), StrokeKind::Inside);
+    p.text(tr.center(), Align2::CENTER_CENTER, label, medium(12.0), buttons.text);
     if resp.on_hover_text(crate::dates::long(app.session.today())).clicked() {
         let _ = app.run("view.today", json!({}));
     }
@@ -2174,9 +2251,9 @@ fn header(app: &mut MailApp, ui: &mut Ui) {
         let br = Rect::from_min_size(pos2(x, top), vec2(28.0, height));
         let resp = ui.interact(br, ui.scope_id().with(command), Sense::click());
         if resp.hovered() {
-            p.rect_filled(br, 4.0, if resp.is_pointer_button_down_on() { t.pressed } else { t.hover });
+            p.rect_filled(br, 4.0, if resp.is_pointer_button_down_on() { buttons.pressed } else { buttons.hover });
         }
-        icons::paint(&p, Rect::from_center_size(br.center(), vec2(16.0, 16.0)), icon, t.icon, t.accent);
+        icons::paint(&p, Rect::from_center_size(br.center(), vec2(16.0, 16.0)), icon, buttons.icon, buttons.accent);
         if resp.on_hover_text(tl!(tip)).clicked() {
             let _ = app.run(command, json!({}));
         }
@@ -4374,7 +4451,9 @@ fn day_headers(ui: &mut Ui, g: &Grid) -> Rect {
             let p = ui.painter().with_clip_rect(cell.intersect(ui.clip_rect()));
             let is_today = *day == g.today;
             if is_today {
-                p.rect_filled(cell, 0.0, t.today);
+                // The column's own wash, so today's header is not a heavy block on the warm grid.
+                let fill = if t.chrome.is_some() { column_fills(&t, true).0 } else { t.today };
+                p.rect_filled(cell, 0.0, fill);
                 p.rect_filled(Rect::from_min_max(cell.min, pos2(cell.max.x, cell.min.y + 3.0)), 0.0, t.accent);
             }
             // (Columns that many calendars leave narrow have the day in smaller figures.)
@@ -4436,7 +4515,8 @@ fn all_day_row(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, bars
         for (i, day) in g.days.iter().enumerate() {
             let cell = cols.span(i, i, r.min.y, r.max.y);
             if *day == g.today {
-                p.rect_filled(cell, 0.0, t.today);
+                let fill = if t.chrome.is_some() { column_fills(&t, true).0 } else { t.today };
+                p.rect_filled(cell, 0.0, fill);
             }
             let here = |s: &&Slot| pane_of(g.panes, s.calendar) == k && (s.start.date..=s.last()).contains(day);
             if let Some(picked) = slot.as_ref().filter(here) {
@@ -4552,7 +4632,6 @@ fn hour_grid(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, segs: 
         let row_h = scale.height() / rows as f32;
         let first = to_index((((seen.min.y - top) / row_h).floor() as i64).clamp(0, rows));
         let last = to_index((((seen.max.y - top) / row_h).ceil() as i64).clamp(0, rows));
-        let faint = Stroke::new(1.0, t.border.linear_multiply(0.45));
         let today_at = g.days.iter().position(|d| *d == g.today);
         let now_y = top + now.seconds_of_day() as f32 / 3600.0 * scale.hour_h;
         for k in 0..blocks.count {
@@ -4560,7 +4639,7 @@ fn hour_grid(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, segs: 
             let (left, right) = (cols.left, cols.right());
             for (i, day) in g.days.iter().enumerate() {
                 let col = cols.span(i, i, top, rect.max.y);
-                let (lit, off) = if *day == g.today { (t.today, mix(t.off_hours, t.today, 0.6)) } else { (t.surface, t.off_hours) };
+                let (lit, off) = column_fills(&t, *day == g.today);
                 p.rect_filled(col, 0.0, off);
                 if work.days.contains(&day.weekday()) && work_end > work_start {
                     let hours = Rect::from_min_max(pos2(col.min.x, top + scale.y(work_start)), pos2(col.max.x, top + scale.y(work_end)));
@@ -4570,12 +4649,14 @@ fn hour_grid(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, segs: 
             for row in first..=last {
                 let minute = i64::try_from(row).unwrap_or(0).saturating_mul(scale.slot);
                 let y = top + scale.y(minute);
+                let line = Stroke::new(1.0, grid_line(&t, minute, work_start, work_end));
                 if minute % 60 != 0 {
-                    p.hline(egui::Rangef::new(left, right), y, faint);
+                    // Half hours stay a solid faint line: that is the stroke the grid already used.
+                    p.hline(egui::Rangef::new(left, right), y, line);
                     continue;
                 }
                 // The hours are said once, in the time bar left of the first block.
-                p.hline(egui::Rangef::new(if k == 0 { left - 6.0 } else { left }, right), y, Stroke::new(1.0, t.border));
+                p.hline(egui::Rangef::new(if k == 0 { left - 6.0 } else { left }, right), y, line);
                 if k == 0
                     && let Ok(hour) = u8::try_from(minute / 60)
                     && hour < 24
@@ -4593,7 +4674,12 @@ fn hour_grid(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, segs: 
             // At an hour a row, the half hours still show, faintly.
             if scale.slot >= 60 {
                 for row in first..last {
-                    p.hline(egui::Rangef::new(left, right), top + (row as f32 + 0.5) * row_h, faint);
+                    let minute = i64::try_from(row).unwrap_or(0).saturating_mul(scale.slot).saturating_add(scale.slot / 2);
+                    p.hline(
+                        egui::Rangef::new(left, right),
+                        top + (row as f32 + 0.5) * row_h,
+                        Stroke::new(1.0, grid_line(&t, minute, work_start, work_end)),
+                    );
                 }
             }
             for i in 0..=cols.n {
@@ -4650,7 +4736,7 @@ fn hour_grid(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, segs: 
             Some(Rect::from_min_max(pos2(cols.x(d) + 1.0, top + scale.y(from) + 1.0), pos2(cols.x(d + 1) - 2.0, top + scale.y(to) - 1.0)))
         });
         if let (Some(at), Some(picked)) = (picked_at, slot.as_ref()) {
-            p.rect_filled(at, 2.0, t.selection);
+            p.rect_filled(at, 2.0, t.slot_selected);
             p.rect_stroke(at, 2.0, Stroke::new(1.5, t.accent), StrokeKind::Inside);
             if let Ok(id) = u64::try_from(picked.start.date.to_days()) {
                 app.hit.add("slot", id, at);
@@ -5159,10 +5245,8 @@ fn month_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to:
                 let cell = cols.span(d, d, top, top + cell_h);
                 let is_today = day == today;
                 let outside = full_month && (day.month != shown.month || day.year != shown.year);
-                if is_today {
-                    p.rect_filled(cell, 0.0, t.today);
-                } else if outside {
-                    p.rect_filled(cell, 0.0, t.off_hours);
+                if let Some(fill) = month_cell_fill(&t, is_today, outside) {
+                    p.rect_filled(cell, 0.0, fill);
                 }
                 if let Some(picked) = picked.as_ref().filter(|s| picked_in == Some(k) && (s.start.date..=s.last()).contains(&day)) {
                     p.rect_filled(cell.shrink2(vec2(1.0, 1.0)), 0.0, t.selection);

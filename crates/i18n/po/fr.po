@@ -3633,6 +3633,11 @@ msgstr "Ville"
 
 #. name
 #: crates/ui-egui/src/theme.rs
+msgid "Classic Dark Gray"
+msgstr "Gris foncé classique"
+
+#. name
+#: crates/ui-egui/src/theme.rs
 msgid "Classic Light"
 msgstr "Clair classique"
 

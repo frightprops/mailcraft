@@ -10,6 +10,7 @@ use mailcraft_model::rich::Built;
 mod accent;
 mod blue;
 mod classic;
+mod classic_gray;
 pub use accent::{
     Accent, AccentInk, DEFAULT_CUSTOM_COLOR, black_or_white_on, color_option, hex_string, lenient_bool, parse_color_value, parse_hex_color,
 };
@@ -24,12 +25,15 @@ pub const APP_INK: Color32 = Color32::from_rgb(0x08, 0x62, 0x88);
 /// browser) light/dark appearance live and is what a new installation starts with, or a fixed
 /// light or dark palette. `ClassicLight` is a light palette of its own (#1203): a flat white page
 /// with square corners, capital tabs, File and the status bar in the accent, a bar on the selected
-/// message, and the ribbon and message list closer together (`theme/classic.rs`).
+/// message, and the ribbon and message list closer together (`theme/classic.rs`). `ClassicDarkGray`
+/// is a mid-light palette of its own (#1203): Light's corners and spacing, a white reading pane,
+/// and a dark frame carried in [`ChromeTokens`] (`theme/classic_gray.rs`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(from = "String", into = "String")]
 pub enum Appearance {
     Light,
     ClassicLight,
+    ClassicDarkGray,
     Dark,
     #[default]
     System,
@@ -37,13 +41,14 @@ pub enum Appearance {
 
 impl Appearance {
     /// In menu order.
-    pub const ALL: [Appearance; 4] = [Appearance::System, Appearance::Light, Appearance::ClassicLight, Appearance::Dark];
+    pub const ALL: [Appearance; 5] = [Appearance::System, Appearance::Light, Appearance::ClassicLight, Appearance::ClassicDarkGray, Appearance::Dark];
 
     /// The value used in `ui.json` and by the `ui.theme` command.
     pub fn code(self) -> &'static str {
         match self {
             Appearance::Light => "light",
             Appearance::ClassicLight => "classicLight",
+            Appearance::ClassicDarkGray => "classicDarkGray",
             Appearance::Dark => "dark",
             Appearance::System => "system",
         }
@@ -58,6 +63,7 @@ impl Appearance {
         match self {
             Appearance::Light => "Light",
             Appearance::ClassicLight => "Classic Light",
+            Appearance::ClassicDarkGray => "Classic Dark Gray",
             Appearance::Dark => "Dark",
             Appearance::System => "Use system setting",
         }
@@ -71,7 +77,7 @@ impl Appearance {
     /// rebuild the font atlas they share every frame, which garbles the text of both.
     pub fn preference(self, system: Option<egui::Theme>) -> egui::ThemePreference {
         match self {
-            Appearance::Light | Appearance::ClassicLight => egui::ThemePreference::Light,
+            Appearance::Light | Appearance::ClassicLight | Appearance::ClassicDarkGray => egui::ThemePreference::Light,
             Appearance::Dark => egui::ThemePreference::Dark,
             Appearance::System => match system {
                 Some(egui::Theme::Dark) => egui::ThemePreference::Dark,
@@ -145,6 +151,43 @@ impl From<InterfaceSize> for u16 {
 
 fn c(r: u8, g: u8, b: u8) -> Color32 {
     Color32::from_rgb(r, g, b)
+}
+
+/// The dark frame of Classic Dark Gray (#1203): the title bar, the folder pane and the other
+/// chrome. `None` in every other palette, which keeps drawing those regions with [`Tokens`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ChromeTokens {
+    /// Title bar, ribbon tab strip and the module bar.
+    pub bar: Color32,
+    /// Folder pane and the calendar's side pane: the darkest step.
+    pub sidebar: Color32,
+    /// The status bar, a step lighter than [`Self::bar`].
+    pub status_bar: Color32,
+    /// Headers of the message list, the reading pane, the calendar and the people list.
+    pub pane_header: Color32,
+    /// Date groups in the message list, and group headings in the people list.
+    pub group_header: Color32,
+    /// Mini month cards in the calendar's side pane.
+    pub mini_calendar: Color32,
+    /// The selected folder: a lighter step on [`Self::sidebar`], with [`Self::text`] on it.
+    pub folder_selected: Color32,
+    /// Chrome under the pointer, and chrome held down.
+    pub hover: Color32,
+    pub pressed: Color32,
+    /// Hairline rules on the chrome.
+    pub border: Color32,
+    /// Ink on the chrome, its secondary ink, and disabled ink (3:1 on every chrome fill).
+    pub text: Color32,
+    pub text_dim: Color32,
+    pub text_disabled: Color32,
+    /// Icons on the chrome.
+    pub icon: Color32,
+    /// The accent as text and marks on the chrome.
+    pub accent_text: Color32,
+    /// The line under the ribbon tab in view.
+    pub tab_underline: Color32,
+    /// The active module on the module bar.
+    pub rail_active: Color32,
 }
 
 /// Every colour the UI uses; widgets never hard-code colours.
@@ -293,6 +336,30 @@ pub struct Tokens {
     /// A selected row of the message list is marked by a bar in the accent down its left edge
     /// instead of an outline round it (#1203).
     pub row_bar: bool,
+    /// Dark chrome for Classic Dark Gray (#1203). `None` in every other palette, which draws
+    /// these regions with the colours above.
+    pub chrome: Option<ChromeTokens>,
+    /// The reading pane's page, and the ink on it. Other palettes use [`Self::surface`] and
+    /// [`Self::text`].
+    pub reading_surface: Color32,
+    pub reading_text: Color32,
+    /// A contact's detail card. Other palettes use [`Self::surface`].
+    pub card_surface: Color32,
+    /// Working hours in the calendar. Other palettes use [`Self::surface`], which is what the
+    /// grid paints today.
+    pub work_hours: Color32,
+    /// The hour line, the fainter half-hour line, and the line where working hours meet the rest
+    /// of the day. Other palettes use [`Self::border`], and `border` at 0.45 in linear light for
+    /// the half hours, as the calendar grid does today.
+    pub hour_line: Color32,
+    pub half_hour_line: Color32,
+    pub work_boundary: Color32,
+    /// A selected time slot, and the ink on it. Other palettes use [`Self::selection`] and
+    /// [`Self::text`].
+    pub slot_selected: Color32,
+    pub on_slot_selected: Color32,
+    /// A selected person in the contact list. Other palettes use [`Self::selection`].
+    pub selection_people: Color32,
 }
 
 impl Tokens {
@@ -305,6 +372,7 @@ impl Tokens {
         let panel = c(0xF8, 0xF9, 0xFB);
         let surface = Color32::WHITE;
         let border = c(0xDD, 0xE2, 0xEA);
+        let half_hour = border.linear_multiply(0.45);
         let text = c(0x1D, 0x23, 0x30);
         let hover = c(0xE8, 0xEC, 0xF2);
         let accent = c(0x0F, 0x68, 0xF0);
@@ -400,6 +468,17 @@ impl Tokens {
             tab_caps: false,
             file_tab_fill: false,
             row_bar: false,
+            chrome: None,
+            reading_surface: surface,
+            reading_text: text,
+            card_surface: surface,
+            work_hours: surface,
+            hour_line: border,
+            half_hour_line: half_hour,
+            work_boundary: border,
+            slot_selected: selection,
+            on_slot_selected: text,
+            selection_people: selection,
         }
     }
     /// The dark palette: neutral greys, window to folder pane to list to ribbon, as in the other
@@ -410,6 +489,7 @@ impl Tokens {
         let panel = c(0x1D, 0x1D, 0x1F);
         let surface = c(0x22, 0x22, 0x24);
         let border = c(0x38, 0x38, 0x3C);
+        let half_hour = border.linear_multiply(0.45);
         let text = c(0xEE, 0xEE, 0xF0);
         let hover = c(0x32, 0x32, 0x36);
         let accent = c(0x5A, 0xA2, 0xFF);
@@ -507,6 +587,17 @@ impl Tokens {
             tab_caps: false,
             file_tab_fill: false,
             row_bar: false,
+            chrome: None,
+            reading_surface: surface,
+            reading_text: text,
+            card_surface: surface,
+            work_hours: surface,
+            hour_line: border,
+            half_hour_line: half_hour,
+            work_boundary: border,
+            slot_selected: selection,
+            on_slot_selected: text,
+            selection_people: selection,
         }
     }
     /// The tokens in force: the palette last installed in `ctx` ([`apply`]), its dark half or its
@@ -551,6 +642,58 @@ impl Tokens {
         }
     }
 
+    /// Tokens for drawing inside a dark region whose fill is the bar ([`ChromeTokens::bar`]):
+    /// the title bar, the ribbon's tab strip, the module bar. A palette with no chrome returns
+    /// itself, so Light, Classic Light and Dark draw those regions as they did.
+    pub fn on_chrome(&self) -> Tokens {
+        match self.chrome {
+            Some(c) => self.on_chrome_fill(c.bar),
+            None => *self,
+        }
+    }
+
+    /// Tokens for drawing inside a dark region filled with `fill` (the folder pane, a pane
+    /// header, the status bar). Words, icons, rules and the selected row take the chrome's inks
+    /// and its lighter step; a field keeps the mid-light box it has outside the region, so what
+    /// is typed there stays dark on light. A palette with no chrome returns itself.
+    pub fn on_chrome_fill(&self, fill: Color32) -> Tokens {
+        let Some(c) = self.chrome else { return *self };
+        Tokens {
+            title_bar: fill,
+            tab_strip: fill,
+            nav: fill,
+            status_bar: fill,
+            canvas: fill,
+            panel: fill,
+            surface: fill,
+            text: c.text,
+            text_dim: c.text_dim,
+            group_label: c.text,
+            icon: c.icon,
+            text_disabled: c.text_disabled,
+            accent_text: c.accent_text,
+            accent_soft_text: c.text,
+            hover: c.hover,
+            hover_nav: c.hover,
+            hover_subtle: c.hover,
+            pressed: c.pressed,
+            accent_soft: c.folder_selected,
+            checked: c.folder_selected,
+            selection: c.folder_selected,
+            selection_unfocused: c.folder_selected,
+            selection_pill: c.folder_selected,
+            border: c.border,
+            border_strong: c.border,
+            border_faint: c.border,
+            rule: c.border,
+            selection_edge: c.accent_text,
+            focus_ring: c.tab_underline,
+            // A count that is not unread sits on this, and the chrome's light ink has to read on it.
+            pill_quiet: c.pressed,
+            ..*self
+        }
+    }
+
     /// Black for a light ink, white for a dark one: where a fill goes to stay readable under it.
     pub fn away_from(ink: Color32) -> Color32 {
         let (r, g, b) = (u32::from(ink.r()), u32::from(ink.g()), u32::from(ink.b()));
@@ -569,6 +712,36 @@ impl Tokens {
             None => d.remove::<Palette>(Palette::slot()),
         });
         drawn
+    }
+
+    /// Stock egui widgets read [`egui::Ui::visuals`], which [`Tokens::scoped`] does not change.
+    /// Inside a dark region, point their text, their hover and their links at the chrome. A field's
+    /// own fill stays the mid-light box ([`Tokens::input`]). Does nothing when `t` has no chrome,
+    /// so a region that has not opted in keeps the sheet's widgets.
+    pub fn chrome_visuals(ui: &mut egui::Ui, t: &Tokens) {
+        if t.chrome.is_none() {
+            return;
+        }
+        let v = ui.visuals_mut();
+        v.override_text_color = Some(t.text);
+        v.hyperlink_color = t.accent_text;
+        v.widgets.noninteractive.fg_stroke.color = t.text;
+        v.widgets.noninteractive.bg_stroke.color = t.border;
+        v.widgets.inactive.fg_stroke.color = t.text;
+        v.widgets.inactive.bg_fill = t.input;
+        v.widgets.inactive.weak_bg_fill = t.panel;
+        v.widgets.inactive.bg_stroke.color = t.border;
+        v.widgets.hovered.fg_stroke.color = t.text;
+        v.widgets.hovered.bg_fill = t.hover;
+        v.widgets.hovered.weak_bg_fill = t.hover;
+        v.widgets.hovered.bg_stroke.color = t.text_dim;
+        v.widgets.active.fg_stroke.color = t.text;
+        v.widgets.active.bg_fill = t.pressed;
+        v.widgets.active.weak_bg_fill = t.pressed;
+        v.widgets.active.bg_stroke.color = t.text_dim;
+        v.widgets.open.fg_stroke.color = t.text;
+        v.widgets.open.bg_fill = t.hover;
+        v.widgets.open.weak_bg_fill = t.hover;
     }
 
     /// A chip's fill, from a colour of the mailbox (a category's, a calendar's).
@@ -615,6 +788,61 @@ impl Tokens {
     /// An event being dragged: nearly solid, so it reads over whatever it crosses.
     pub fn data_ghost(&self, rgb: Color32) -> Color32 {
         self.surface.lerp_to_gamma(rgb, self.data_mix).gamma_multiply(0.94)
+    }
+
+    /// The fill under a message body. `reads` is a message being read (the pane or its window).
+    /// Classic Dark Gray's page is [`Self::reading_surface`] whatever `light_messages` says.
+    /// Any other palette on a light page uses the light theme's sheet, and otherwise its own
+    /// [`Self::reading_surface`] (its [`Self::surface`]).
+    pub fn reading_body_fill(&self, light_messages: bool, reads: bool) -> Color32 {
+        if reads && self.chrome.is_some() {
+            self.reading_surface
+        } else if reads && light_messages {
+            Tokens::light().surface
+        } else {
+            self.reading_surface
+        }
+    }
+
+    /// Tokens a message body is laid out with. A light page in any palette but Classic Dark Gray
+    /// is the light theme. Classic Dark Gray's white page keeps this palette's accent and uses
+    /// [`Self::for_reading`] (black on white), including when light messages are also on.
+    pub fn reading_layout(&self, light_page: bool) -> Tokens {
+        if light_page && self.chrome.is_some() {
+            self.for_reading()
+        } else if light_page {
+            Tokens::light()
+        } else {
+            *self
+        }
+    }
+
+    /// This palette as the white reading page. A palette with no chrome returns itself, so the
+    /// body keeps the sheet it already had.
+    pub fn for_reading(&self) -> Tokens {
+        if self.chrome.is_none() {
+            return *self;
+        }
+        Tokens { dark: false, surface: self.reading_surface, text: self.reading_text, panel: self.reading_surface, ..*self }
+    }
+
+    /// Content colours of a palette with no chrome of its own: they stay on the sheets, the text
+    /// and the selection already chosen, so Light, Classic Light and Dark draw as they did.
+    /// Classic Dark Gray sets these itself ([`ChromeTokens`]) and is left alone.
+    fn follow_sheets(mut self) -> Self {
+        if self.chrome.is_none() {
+            self.reading_surface = self.surface;
+            self.reading_text = self.text;
+            self.card_surface = self.surface;
+            self.work_hours = self.surface;
+            self.hour_line = self.border;
+            self.half_hour_line = self.border.linear_multiply(0.45);
+            self.work_boundary = self.border;
+            self.slot_selected = self.selection;
+            self.on_slot_selected = self.text;
+            self.selection_people = self.selection;
+        }
+        self
     }
 
     /// The wash and the edge of a notice above a message, in `hue`.
@@ -670,11 +898,13 @@ pub struct ThemeChoice {
 }
 
 impl ThemeChoice {
-    /// The palette this choice shows: Classic Light has a light half of its own (#1203).
+    /// The palette this choice shows: Classic Light and Classic Dark Gray each have a light half
+    /// of their own (#1203).
     pub fn palette(&self) -> Palette {
         let palette = Palette::for_choice(self.accent, self.custom, self.high_contrast, self.dark_style);
         match self.appearance {
             Appearance::ClassicLight => Palette { light: Tokens::build_classic(self.accent, self.custom, self.high_contrast), ..palette },
+            Appearance::ClassicDarkGray => Palette { light: Tokens::build_classic_gray(self.accent, self.custom, self.high_contrast), ..palette },
             Appearance::Light | Appearance::Dark | Appearance::System => palette,
         }
     }
@@ -1477,8 +1707,15 @@ fn visuals(t: &Tokens) -> Visuals {
     v.widgets.open.bg_fill = t.hover;
     v.widgets.open.weak_bg_fill = t.hover;
     v.widgets.open.corner_radius = control;
+    // Menus and popups sit on `menu` with a 1px strong edge. Classic Dark Gray's popup shadow
+    // is transparent; both the popup and the window use it, with no blur, so the sheet stays flat.
     v.popup_shadow = egui::Shadow { offset: [0, 4], blur: 16, spread: 0, color: t.shadow_popup };
     v.window_shadow = egui::Shadow { offset: [0, 8], blur: 28, spread: 0, color: t.shadow_window };
+    if t.chrome.is_some() {
+        let flat = egui::Shadow { offset: [0, 0], blur: 0, spread: 0, color: t.shadow_popup };
+        v.popup_shadow = flat;
+        v.window_shadow = flat;
+    }
     v
 }
 

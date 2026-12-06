@@ -79,6 +79,7 @@ impl Tokens {
             row_bar: true,
             ..t
         }
+        .follow_sheets()
     }
 
     /// The tokens of Classic Light in `accent` (with `custom` as the colour when the accent is a

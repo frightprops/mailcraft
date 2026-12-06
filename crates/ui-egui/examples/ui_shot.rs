@@ -77,7 +77,7 @@
 //! that has been at it for a minute, at that stage, done of total; it never ends), `"sweeping"`,
 //! or `""` (nothing being written).
 //!
-//! `{"opening": {"read": bytes, "total": bytes, "after"?: ms, "trouble"?: "unreadable"|"stopped"|"damaged"|"repaired", "repaired"?: n, "theme"?: "light"|"dark"}}`
+//! `{"opening": {"read": bytes, "total": bytes, "after"?: ms, "trouble"?: "unreadable"|"stopped"|"damaged"|"repaired", "repaired"?: n, "theme"?: appearance code}}`
 //! on any line has the window still opening its mailbox (#519): reading that far, until `after`
 //! ms have gone by (never, without it), or waiting on the page that says what was wrong. While it
 //! opens, the control channel answers everything but `app.status` with "still opening", so the
@@ -871,10 +871,11 @@ fn main() {
         } else {
             _arriving = Some(tx);
         }
-        let theme = match said.get("theme").and_then(|v| v.as_str()) {
-            Some("dark") => mailcraft_ui_egui::theme::Appearance::Dark,
-            _ => mailcraft_ui_egui::theme::Appearance::Light,
-        };
+        let theme = said
+            .get("theme")
+            .and_then(|v| v.as_str())
+            .and_then(mailcraft_ui_egui::theme::Appearance::from_code)
+            .unwrap_or(mailcraft_ui_egui::theme::Appearance::Light);
         let prefs = mailcraft_ui_egui::UiState { theme, ..Default::default() };
         let built = app;
         app = MailApp::opening(Opening::new(arrive, progress, Box::new(move |_| built)), Some(prefs), None);

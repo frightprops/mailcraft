@@ -157,7 +157,9 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
             .show(ui, |ui| list(app, ui));
         app.ui.list_width = shown.response.rect.width();
     }
-    egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.surface)).show(ui, |ui| {
+    // The reading page (and a message being written in it). Classic Dark Gray's page is white;
+    // every other palette's reading surface is the sheet this panel already used.
+    egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.reading_surface)).show(ui, |ui| {
         if composing {
             // Each message being written has fields of its own (#286): two never share a caret.
             let compose = app.session.compose_id();
@@ -279,7 +281,13 @@ fn group_heading(app: &mut MailApp, ui: &mut Ui, row: &Row, group: &str, gr: Rec
     // send a command the engine refuses, so the heading is drawn and left alone. Pinned and
     // "No category" carry no category of their own and would otherwise look clickable there.
     if row.category || !app.session.groups_collapse() {
-        paint_clipped(ui.painter(), pos2(gr.min.x + 16.0, gr.center().y + 3.0), gr.width() - 22.0, name, semibold(GROUP_TEXT), t.group_label);
+        let ink = if let Some(c) = t.chrome {
+            ui.painter().rect_filled(gr, 0.0, c.group_header);
+            c.text
+        } else {
+            t.group_label
+        };
+        paint_clipped(ui.painter(), pos2(gr.min.x + 16.0, gr.center().y + 3.0), gr.width() - 22.0, name, semibold(GROUP_TEXT), ink);
         return;
     }
     // (Collapsed, it says how many messages it has: `folded` counts the list's rows.)
@@ -289,20 +297,35 @@ fn group_heading(app: &mut MailApp, ui: &mut Ui, row: &Row, group: &str, gr: Rec
     };
     let resp = ui.interact(gr, ui.scope_id().with(("group_heading", row.id, row.copy)), Sense::click());
     let folded = row.folded.is_some();
+    let (ink, radius) = if let Some(c) = t.chrome {
+        ui.painter().rect_filled(gr, 0.0, c.group_header);
+        (c.text, 0.0)
+    } else {
+        (t.group_label, 4.0)
+    };
     if folded && drawn.shows(row) {
-        ui.painter().rect_filled(gr, 4.0, if focus == Some((row.id, row.copy)) { t.selection } else { t.selection_unfocused });
+        let fill = if let Some(c) = t.chrome {
+            c.folder_selected
+        } else if focus == Some((row.id, row.copy)) {
+            t.selection
+        } else {
+            t.selection_unfocused
+        };
+        ui.painter().rect_filled(gr, radius, fill);
     } else if resp.hovered() {
         // A heading is the switch for its group whether the group is open or collapsed (#929),
         // so it lights under the pointer either way.
-        ui.painter().rect_filled(gr, 4.0, t.hover);
+        let fill = t.chrome.map(|c| c.hover).unwrap_or(t.hover);
+        ui.painter().rect_filled(gr, radius, fill);
     }
     // Reached with Tab or the arrow keys (Enter or Space turns it over): where the keyboard is.
     if resp.has_focus() {
-        ui.painter().rect_stroke(gr, 4.0, Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
+        let focus_ink = t.chrome.map(|c| c.accent_text).unwrap_or(t.accent);
+        ui.painter().rect_stroke(gr, radius, Stroke::new(1.5, focus_ink), egui::StrokeKind::Inside);
     }
     let c = pos2(gr.min.x + 8.0, gr.center().y + 2.0);
-    crate::nav::chevron(ui.painter(), c, 3.5, !folded, t.group_label);
-    paint_clipped(ui.painter(), pos2(gr.min.x + 16.0, gr.center().y + 3.0), gr.width() - 22.0, &label, semibold(GROUP_TEXT), t.group_label);
+    crate::nav::chevron(ui.painter(), c, 3.5, !folded, ink);
+    paint_clipped(ui.painter(), pos2(gr.min.x + 16.0, gr.center().y + 3.0), gr.width() - 22.0, &label, semibold(GROUP_TEXT), ink);
     app.hit.add("groupHeading", row.id, gr);
     // For a screen reader: the group, and whether it is open.
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
@@ -350,8 +373,12 @@ fn direction_label(sort: SortBy, descending: bool) -> &'static str {
 /// accent colour, with a line under it), and on the right how the list is arranged, with the
 /// arrow that turns it over. The folder's name is in the window's title and in the folder pane.
 fn list_header(app: &mut MailApp, ui: &mut Ui) {
-    let t = Tokens::get(ui.ctx());
+    let outer = Tokens::get(ui.ctx());
+    let t = if let Some(c) = outer.chrome { outer.on_chrome_fill(c.pane_header) } else { outer };
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), HEADER_H), Sense::hover());
+    if outer.chrome.is_some() {
+        ui.painter().rect_filled(r, 0.0, t.panel);
+    }
     let rows_end = r.max.x - lane_width(app);
 
     // The arrow: up while the list starts where its arrangement naturally starts (the newest,
